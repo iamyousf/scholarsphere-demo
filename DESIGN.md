@@ -15,6 +15,32 @@
 
 ---
 
+## 1a. Research: what we borrow (and what we don't)
+
+The reference video (a dark telecom "operations center") couldn't be fetched as a page, so the frame sheet was studied instead. Fifteen further references were reviewed. Each row lists one idea taken from it. No layout, wording or branding is copied from any single source.
+
+| Reference | What we take | What we leave |
+| :--- | :--- | :--- |
+| [GitHub globe engineering series](https://github.blog/engineering/user-experience/how-we-built-the-github-globe/) | Arcs drawn from *real* events (opened → merged), an ease-out landing, and a static first frame so something paints immediately | The WebGL globe. We use a flat 2.5D canvas |
+| [Stripe "interactive globe" post](https://stripe.com/blog/globe) | Arcs mean something specific (country → country), and data drives which regions light up | Dot-matrix sphere |
+| [GitHub homepage performance](https://github.blog/engineering/user-experience/making-githubs-new-homepage-fast-and-performant/) | Lazy-load the heavy visual, pause it offscreen, and ship a placeholder first | — |
+| [Mapbox Dark style](https://docs.mapbox.com/map-styles/reference/dark/) and [Mapbox light/dark for data viz](https://blog.mapbox.com/light-and-dark-maps-for-data-visualization-3c4aed88b2e8) | The basemap gives location context without competing with data: low-saturation land, bright data on top | Street-level detail |
+| [Stamen dark map materials](https://stamen.com/stamens-dark-map-materials/) | A compressed lightness range for land/borders so overlays read clearly | — |
+| [Command-center layering guide (Mapline)](https://mapline.com/how-to-combine-maps-charts-and-kpis-into-a-single-operational-command-center/) | Build in layers: map, then KPIs, then the explanation of the numbers | Dense alert feeds and red alarm states |
+| [SOC dashboard case study](https://medium.com/@sarathb1998sb/threats-at-a-glance-soc-threat-intelligence-dashboard-case-study-cfca25f5c5eb) | Dark theme for long sessions, colour reserved for meaning | Threat-level vocabulary |
+| [Linear design refresh](https://linear.app/blog/behind-the-latest-design-refresh) | Near-black surfaces, hairline borders, a keyboard-first command palette | Purple accent |
+| [cmdk](https://github.com/dip/cmdk) | Accessible combobox command palette (Ctrl/Cmd+K), the same library behind Vercel's menu | — |
+| [Vercel Geist](https://vercel.com/geist) | A mono face for data, a strict type scale, quiet hover states | Pure black/white contrast |
+| [Grafana stat panel](https://grafana.com/docs/grafana/latest/panels-visualizations/visualizations/stat/) | Stat tile = big value + optional sparkline, and the sparkline only appears when a real time column exists | Threshold-coloured backgrounds |
+| [ADPList mentor profiles](https://adplist.org/blog/getting-started-as-a-ux-mentor-on-adplist) | The profile leads with sessions completed and reviews. Experience and education are separate sections. Short bio above the fold | — |
+| [Coursera redesign case study](https://uxplanet.org/coursera-redesign-a-ux-case-study-bcb2dc6a9644) | Put the essentials (level, cost, deadline) at the top of a detail page, and support comparison | Bulky hero |
+| [Perplexity citation teardown](https://ai-design-patterns.pages.dev/teardowns/perplexity/citations) | The Advisor shows numbered source cards the user can verify without leaving the answer | — |
+| [deck.gl ArcLayer](https://deck.gl/docs/api-reference/layers/arc-layer) | Raised arcs between source/target pairs, which we imitate with a sine lift in 2D | WebGL dependency (too heavy for the backdrop) |
+| [magnetic-wrapper (Framer Motion)](https://github.com/alexjedi/magnetic-wrapper) | Magnetic CTA built from `useMotionValue` + `useSpring` with a small pull radius | Large pull distances |
+| [GSAP + React (`useGSAP`) guides](https://blog.logrocket.com/how-to-use-the-gsap-scrolltrigger-plugin-in-react/) | The reveal threshold (~80% viewport) and a reduced-motion guard | **GSAP itself.** Framer Motion's `whileInView` covers our reveals with one animation library |
+
+---
+
 ## 2. Color tokens
 
 Tokens live as CSS variables in `frontend/src/index.css` (`[data-theme="dark"]` / `[data-theme="light"]`). Tailwind exposes them under the `m-*` color namespace (e.g. `bg-m-bg`, `text-m-ink`, `border-m-line`). Use the token, never a raw hex.
@@ -106,8 +132,54 @@ A bottom bar of tiles. Each tile has a label, an animated counter (`font-data`, 
 - **Honesty rule:** `total_sessions_count` (padded server-side) and `success_rate_percent` (a constant) are **not displayed** until the API reports measured values.
 - Sparklines only appear where a real series exists. Today that's the deadlines-per-month curve for the next 12 months, derived from `GET /api/scholarships`. Time-series stats such as "students matched this week" need an additive API field. Until then those tiles are omitted, not faked.
 
-### 5.4 Top bar
+### 5.4 App shell (signed-in and public app pages), `components/shell/`
+Replaces the old Navbar + LinkedIn 3-column layout everywhere.
+
+```
+┌────────────────────────── Top bar 52px ───────────────────────────┐
+│ logo · Ctrl+K search · ·········· theme · bell · avatar           │
+├──┬─────────────────────────────────────────────┬──────────────────┤
+│R │  Workspace (bordered panels, max-w 1100)     │ Context panel    │
+│a │  page header → content panels                │ 320px, per page  │
+│i │                                              │ (xl and up)      │
+│l │                                              │                  │
+│64├──────────────── Stats strip 48px (lg and up) ┴──────────────────┤
+└──┴────────────────────────────────────────────────────────────────┘
+   calm atlas fixed behind everything (dimmed, parallax)
+```
+- **Top bar:** logo, a search button that opens the **command palette** (Ctrl/Cmd+K or `/`), theme toggle, notifications popover (unread count, mark read), and an avatar menu (profile, saved, bookings, queries, admin/mentor portal, sign out).
+- **Icon rail (64px, md and up):** Home, Scholarships, Mentors, Community, Advisor, Messages, Calls, Network, Services. Each has a tooltip label on hover *and* focus. The active item gets a 2px teal bar that slides via `layoutId`. Items adapt by role: for mentors, Network goes to the mentor portal and Services to open requests. Routes that need sign-in send guests to /login.
+- **Workspace:** the page content. Pages compose `Panel` blocks (1px line, `m-panel` at 94% over the atlas, optional `glow`).
+- **Context panel (xl and up):** pages portal their own content into it with `<ContextPanel>`. Without one, the shell shows a default (greeting, next deadlines, real social proof). On smaller screens it opens as a slide-over from the top bar.
+- **Stats strip (lg and up):** a compact 48px version of 5.3 with live counts and the deadline sparkline.
+- **Mobile (< md):** no rail. A bottom tab bar (Home, Scholarships, Mentors, Messages, More), where **More** opens a slide-over with every other destination. The context panel becomes a slide-over sheet.
+
+### 5.5 Top bar (public)
 A 52px bar on `m-bg` with a bottom hairline: logo mark (an original meridian-ring glyph), wordmark, search (`/` focuses it), notifications bell with a count, a theme toggle and an avatar menu. Menus open on click and close on Escape or an outside click.
+
+---
+
+## 5b. Spacing and layout
+
+- 4px base grid. Panel padding is `p-4` (dense) or `p-5 sm:p-6` (reading). Gaps between panels are `gap-4`, and `gap-6` between page sections.
+- The workspace is capped at 1100px wide. Reading pages (scholarship detail, profiles) keep prose at a 68ch measure.
+- Page header: eyebrow label, then `font-display` title, then a one-line description, then actions on the right. It wraps under 640px.
+
+## 5c. Component inventory
+
+| Component | File | Notes |
+| :--- | :--- | :--- |
+| Button / Magnetic | `meridian/index.jsx` | primary teal, secondary, ghost, danger. Magnetic pull ≤ 6px, fine pointers only |
+| Panel, PageHeader, StatTile | `ui/Primitives.jsx` | Primitives keep their old export names, so every page inherits the system |
+| DemoTag / DemoBadge | `meridian`, `ui/Primitives` | dashed demo-gold outline |
+| VerifiedFeedbackBadge | `ui/Primitives` | teal check when verified, pending count otherwise |
+| Ring | `meridian/Ring.jsx` | SVG progress/stat ring with count-up. Profile completion, match %, sessions, rating |
+| Tabs | `meridian/Tabs.jsx` | arrow-key roving focus, `layoutId` underline |
+| Modal / Sheet | `meridian/Modal.jsx` | focus trap, Escape, scrim `bg-black/60`, no blur |
+| Skeleton, EmptyState, ErrorState, LoadingState | `ui/Primitives` | empty states always offer the next action |
+| Toasts | `context/ToastContext.jsx` | slide in from the right, `role=status` |
+| Countdown | `meridian/index.jsx` | days left from the real `deadline`. Gold, or coral when ≤ 30 days |
+| CommandPalette | `shell/CommandPalette.jsx` | cmdk. Pages, scholarships, mentors, actions |
 
 ---
 
@@ -123,6 +195,12 @@ A 52px bar on `m-bg` with a bottom hairline: logo mark (an original meridian-rin
 | Tabs | shared `layoutId` underline, 200ms spring (stiffness 500, damping 40) |
 | Success | SVG checkmark path draw, 360ms. **No confetti.** |
 | Skeletons | `m-raised` blocks with a 1.4s shimmer (static under reduced motion) |
+| Shared element | Scholarship / mentor card image carries `layoutId` into the detail page (220ms) |
+| Magnetic CTA | `useSpring` (stiffness 300, damping 20), max 6px pull, `pointer: fine` only |
+| Toasts | slide 16px from the right + fade, 200ms; exit 160ms |
+| Count-up | 900ms ease-out, once per mount, when in view |
+
+**Performance budget:** animate only `transform` and `opacity`. The atlas is capped at 30/12fps and pauses offscreen. Routes are code-split with `React.lazy`. The target is 60fps scrolling on a mid laptop.
 
 Global rule: `MotionConfig reducedMotion="user"` wraps the app, and the CSS fallback in `index.css` kills keyframe animation under `prefers-reduced-motion`. The map renders `static`.
 
@@ -152,10 +230,10 @@ Global rule: `MotionConfig reducedMotion="user"` wraps the app, and the CSS fall
 
 ## 9. Rollout
 
-1. **Step 1 (this step):** tokens, fonts, atlas, stats strip, landing and login. Then stop for approval.
-2. **Step 2:** app shell (top bar, calm atlas backdrop, page transitions), student dashboard (scholarship radar, completion ring, tracker).
-3. **Step 3:** scholarship cards, browse, detail and saved.
-4. **Step 4:** mentor and student profiles (LinkedIn-style), marketplace.
-5. **Step 5:** mentor dashboard, bookings, live sessions, requests, notifications, queries, admin, messages, assistant, every modal. Then remove the legacy `campus-*` / `forest-*` tokens once nothing references them.
+1. **Step 1 (done):** tokens, atlas, stats strip, landing, login.
+2. **Step 2:** app shell (top bar, command palette, icon rail, context panel, stats strip, mobile tab bar, calm atlas), theme toggle, restyled primitives and toasts, lazy routes. The old Navbar / LeftProfileCard / RightSuggestedCard / Layout are removed.
+3. **Step 3:** student dashboard (scholarship radar), scholarship directory, detail, saved, compare.
+4. **Step 4:** mentor directory, mentor profile, student profiles.
+5. **Step 5:** community, Advisor, messages, calls, network, services, bookings, requests, notifications, queries, mentor dashboard, admin, signup, and every modal.
 
-During rollout, the legacy *Warm Campus Commons* tokens stay in `tailwind.config.js` so screens that haven't been redesigned keep working.
+The build runs after each step, then headless-browser screenshots (desktop and mobile) are checked, and the step is committed.

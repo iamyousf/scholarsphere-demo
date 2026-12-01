@@ -1,297 +1,131 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
-import Layout from './components/Layout';
+import { ThemeProvider } from './context/ThemeContext';
+import AppShell from './components/shell/AppShell';
+import { LogoMark } from './components/meridian';
 
-import LandingPage from './pages/LandingPage';
-import LoginPage from './pages/LoginPage';
-import SignupPage from './pages/SignupPage';
-import RecommendationsFeed from './pages/RecommendationsFeed';
-import BrowseScholarshipsPage from './pages/BrowseScholarshipsPage';
-import ScholarshipDetailPage from './pages/ScholarshipDetailPage';
-import MentorMarketplacePage from './pages/MentorMarketplacePage';
-import MentorProfilePage from './pages/MentorProfilePage';
-import LiveSessionsPage from './pages/LiveSessionsPage';
-import MyBookingsPage from './pages/MyBookingsPage';
-import SavedScholarshipsPage from './pages/SavedScholarshipsPage';
-import StudentProfilePage from './pages/StudentProfilePage';
-import MentorDashboardPage from './pages/MentorDashboardPage';
-import NotificationsPage from './pages/NotificationsPage';
+// Route-level code splitting: each page ships as its own chunk.
+const LandingPage = lazy(() => import('./pages/LandingPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const SignupPage = lazy(() => import('./pages/SignupPage'));
+const RecommendationsFeed = lazy(() => import('./pages/RecommendationsFeed'));
+const BrowseScholarshipsPage = lazy(() => import('./pages/BrowseScholarshipsPage'));
+const ScholarshipDetailPage = lazy(() => import('./pages/ScholarshipDetailPage'));
+const MentorMarketplacePage = lazy(() => import('./pages/MentorMarketplacePage'));
+const MentorProfilePage = lazy(() => import('./pages/MentorProfilePage'));
+const LiveSessionsPage = lazy(() => import('./pages/LiveSessionsPage'));
+const MyBookingsPage = lazy(() => import('./pages/MyBookingsPage'));
+const SavedScholarshipsPage = lazy(() => import('./pages/SavedScholarshipsPage'));
+const StudentProfilePage = lazy(() => import('./pages/StudentProfilePage'));
+const MentorDashboardPage = lazy(() => import('./pages/MentorDashboardPage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const ConnectionsPage = lazy(() => import('./pages/ConnectionsPage'));
+const PostRequestPage = lazy(() => import('./pages/PostRequestPage'));
+const BrowseRequestsPage = lazy(() => import('./pages/BrowseRequestsPage'));
+const MyRequestsPage = lazy(() => import('./pages/MyRequestsPage'));
+const MyApplicationsPage = lazy(() => import('./pages/MyApplicationsPage'));
+const CommunityPage = lazy(() => import('./pages/CommunityPage'));
+const QueriesPage = lazy(() => import('./pages/QueriesPage'));
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
+const AssistantPage = lazy(() => import('./pages/AssistantPage'));
+const MessagesPage = lazy(() => import('./pages/MessagesPage'));
+const PublicStudentProfilePage = lazy(() => import('./pages/PublicStudentProfilePage'));
 
-import ConnectionsPage from './pages/ConnectionsPage';
-import PostRequestPage from './pages/PostRequestPage';
-import BrowseRequestsPage from './pages/BrowseRequestsPage';
-import MyRequestsPage from './pages/MyRequestsPage';
-import MyApplicationsPage from './pages/MyApplicationsPage';
-import CommunityPage from './pages/CommunityPage';
-import QueriesPage from './pages/QueriesPage';
-import AdminDashboardPage from './pages/AdminDashboardPage';
-import AssistantPage from './pages/AssistantPage';
-import MessagesPage from './pages/MessagesPage';
-import PublicStudentProfilePage from './pages/PublicStudentProfilePage';
+const homeFor = (user) =>
+  user.role === 'admin' ? '/admin' : user.role === 'mentor' ? '/mentor-dashboard' : '/dashboard';
 
-// Protected Route Wrapper
+function FullScreenLoader({ label = 'Loading ScholarSphere…' }) {
+  return (
+    <div className="meridian flex min-h-screen items-center justify-center" role="status">
+      <div className="text-center">
+        <LogoMark className="mx-auto h-9 w-9 animate-live-pulse motion-reduce:animate-none" />
+        <p className="mt-3 text-xs text-m-muted">{label}</p>
+      </div>
+    </div>
+  );
+}
+
+// Protected Route Wrapper (unchanged rules)
 const ProtectedRoute = ({ children, allowedRole = null }) => {
   const { user, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-campus-canvas">
-        <div className="text-center space-y-2.5">
-          <div className="w-7 h-7 border-2 border-forest-900 border-t-transparent rounded-full animate-spin motion-reduce:animate-none mx-auto"></div>
-          <p className="text-xs text-slate-500 font-medium">Loading ScholarSphere...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (allowedRole && user.role !== allowedRole) {
-    const dest =
-      user.role === 'admin' ? '/admin' : user.role === 'mentor' ? '/mentor-dashboard' : '/dashboard';
-    return <Navigate to={dest} replace />;
-  }
-
+  if (loading) return <FullScreenLoader />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (allowedRole && user.role !== allowedRole) return <Navigate to={homeFor(user)} replace />;
   return children;
 };
 
-// Route that redirects authenticated user to appropriate dashboard
+// Route that redirects authenticated users to their dashboard
 const PublicOnlyRoute = ({ children }) => {
   const { user, loading } = useAuth();
   if (loading) return null;
-  if (user) {
-    const dest =
-      user.role === 'admin' ? '/admin' : user.role === 'mentor' ? '/mentor-dashboard' : '/dashboard';
-    return <Navigate to={dest} replace />;
-  }
+  if (user) return <Navigate to={homeFor(user)} replace />;
   return children;
 };
 
+const P = (el, role = null) => <ProtectedRoute allowedRole={role}>{el}</ProtectedRoute>;
+
 export default function App() {
   return (
-    <ToastProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-          {/* Public Landing & Auth */}
-          <Route path="/" element={<LandingPage />} />
-          <Route
-            path="/login"
-            element={
-              <PublicOnlyRoute>
-                <LoginPage />
-              </PublicOnlyRoute>
-            }
-          />
-          <Route
-            path="/signup"
-            element={
-              <PublicOnlyRoute>
-                <SignupPage />
-              </PublicOnlyRoute>
-            }
-          />
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Suspense fallback={<FullScreenLoader />}>
+              <Routes>
+                {/* Public landing & auth (full-screen atlas) */}
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
+                <Route path="/signup" element={<PublicOnlyRoute><SignupPage /></PublicOnlyRoute>} />
 
-          {/* Student Dashboard / Recommendations Feed (LinkedIn 3-column feed) */}
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute allowedRole="student">
-                <Layout>
-                  <RecommendationsFeed />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/recommendations"
-            element={
-              <ProtectedRoute allowedRole="student">
-                <Layout>
-                  <RecommendationsFeed />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
+                {/* Everything else lives in the Meridian app shell */}
+                <Route element={<AppShell />}>
+                  {/* Student home: scholarship radar */}
+                  <Route path="/dashboard" element={P(<RecommendationsFeed />, 'student')} />
+                  <Route path="/recommendations" element={P(<RecommendationsFeed />, 'student')} />
 
-          {/* Scholarships Browse & Detail */}
-          <Route
-            path="/scholarships"
-            element={
-              <Layout>
-                <BrowseScholarshipsPage />
-              </Layout>
-            }
-          />
-          <Route
-            path="/scholarships/:id"
-            element={
-              <Layout>
-                <ScholarshipDetailPage />
-              </Layout>
-            }
-          />
+                  {/* Scholarships */}
+                  <Route path="/scholarships" element={<BrowseScholarshipsPage />} />
+                  <Route path="/scholarships/:id" element={<ScholarshipDetailPage />} />
+                  <Route path="/saved" element={P(<SavedScholarshipsPage />, 'student')} />
 
-          {/* Mentors Directory & Profile (LinkedIn style) */}
-          <Route
-            path="/mentors"
-            element={
-              <Layout>
-                <MentorMarketplacePage />
-              </Layout>
-            }
-          />
-          <Route
-            path="/mentors/:id"
-            element={
-              <Layout>
-                <MentorProfilePage />
-              </Layout>
-            }
-          />
+                  {/* Mentors */}
+                  <Route path="/mentors" element={<MentorMarketplacePage />} />
+                  <Route path="/mentors/:id" element={<MentorProfilePage />} />
 
-          {/* Live Sessions Management */}
-          <Route
-            path="/live-sessions"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <LiveSessionsPage />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
+                  {/* Calls, bookings, messages, notifications */}
+                  <Route path="/live-sessions" element={P(<LiveSessionsPage />)} />
+                  <Route path="/bookings" element={P(<MyBookingsPage />)} />
+                  <Route path="/messages" element={P(<MessagesPage />)} />
+                  <Route path="/notifications" element={P(<NotificationsPage />)} />
 
-          {/* Async Service Bookings */}
-          <Route
-            path="/bookings"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <MyBookingsPage />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
+                  {/* Profiles & network */}
+                  <Route path="/profile" element={P(<StudentProfilePage />, 'student')} />
+                  <Route path="/connections" element={P(<ConnectionsPage />, 'student')} />
+                  <Route path="/students/:id" element={<PublicStudentProfilePage />} />
 
-          {/* Saved Scholarships */}
-          <Route
-            path="/saved"
-            element={
-              <ProtectedRoute allowedRole="student">
-                <Layout>
-                  <SavedScholarshipsPage />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
+                  {/* Services marketplace */}
+                  <Route path="/post-request" element={P(<PostRequestPage />, 'student')} />
+                  <Route path="/my-requests" element={P(<MyRequestsPage />, 'student')} />
+                  <Route path="/browse-requests" element={P(<BrowseRequestsPage />, 'mentor')} />
+                  <Route path="/my-applications" element={P(<MyApplicationsPage />, 'mentor')} />
 
-          {/* Student Profile Settings */}
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute allowedRole="student">
-                <Layout>
-                  <StudentProfilePage />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
+                  {/* Mentor portal, community, advisor, queries, admin */}
+                  <Route path="/mentor-dashboard" element={P(<MentorDashboardPage />, 'mentor')} />
+                  <Route path="/community" element={<CommunityPage />} />
+                  <Route path="/assistant" element={<AssistantPage />} />
+                  <Route path="/queries" element={P(<QueriesPage />)} />
+                  <Route path="/admin" element={P(<AdminDashboardPage />, 'admin')} />
+                </Route>
 
-          {/* Notifications Page */}
-          <Route
-            path="/notifications"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <NotificationsPage />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Mentor Portal Dashboard */}
-          <Route
-            path="/mentor-dashboard"
-            element={
-              <ProtectedRoute allowedRole="mentor">
-                <Layout showColumns={false}>
-                  <MentorDashboardPage />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Connections */}
-          <Route path="/connections" element={
-            <ProtectedRoute allowedRole="student">
-              <Layout><ConnectionsPage /></Layout>
-            </ProtectedRoute>
-          } />
-
-          {/* Marketplace - Student */}
-          <Route path="/post-request" element={
-            <ProtectedRoute allowedRole="student">
-              <Layout><PostRequestPage /></Layout>
-            </ProtectedRoute>
-          } />
-          <Route path="/my-requests" element={
-            <ProtectedRoute allowedRole="student">
-              <Layout><MyRequestsPage /></Layout>
-            </ProtectedRoute>
-          } />
-
-          {/* Marketplace - Mentor */}
-          <Route path="/browse-requests" element={
-            <ProtectedRoute allowedRole="mentor">
-              <Layout showColumns={false}><BrowseRequestsPage /></Layout>
-            </ProtectedRoute>
-          } />
-          <Route path="/my-applications" element={
-            <ProtectedRoute allowedRole="mentor">
-              <Layout showColumns={false}><MyApplicationsPage /></Layout>
-            </ProtectedRoute>
-          } />
-
-          {/* Phase 3: Community & Public Student Profiles */}
-          <Route path="/community" element={
-            <Layout><CommunityPage /></Layout>
-          } />
-          <Route path="/students/:id" element={
-            <Layout showColumns={false}><PublicStudentProfilePage /></Layout>
-          } />
-
-          {/* Phase 4: Raise a Query & Admin Dashboard */}
-          <Route path="/queries" element={
-            <ProtectedRoute>
-              <Layout showColumns={false}><QueriesPage /></Layout>
-            </ProtectedRoute>
-          } />
-          <Route path="/admin" element={
-            <ProtectedRoute allowedRole="admin">
-              <Layout showColumns={false}><AdminDashboardPage /></Layout>
-            </ProtectedRoute>
-          } />
-
-          {/* Phase 5 & 6: RAG Scholarship & Mentor Assistant + Direct Messages */}
-          <Route path="/assistant" element={
-            <Layout showColumns={false}><AssistantPage /></Layout>
-          } />
-          <Route path="/messages" element={
-            <ProtectedRoute>
-              <Layout showColumns={false}><MessagesPage /></Layout>
-            </ProtectedRoute>
-          } />
-
-          {/* Fallback */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
-    </ToastProvider>
+                {/* Fallback */}
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }

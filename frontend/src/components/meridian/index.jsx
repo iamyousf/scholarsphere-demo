@@ -1,6 +1,6 @@
 import React, { forwardRef, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
+import { animate, motion, useInView, useReducedMotion, useSpring } from 'framer-motion';
 import { FlaskConical } from 'lucide-react';
 
 export const EASE = [0.22, 1, 0.36, 1];
@@ -35,6 +35,8 @@ const VARIANTS = {
     'bg-m-teal text-m-on-accent hover:brightness-110 shadow-glow-teal font-semibold',
   secondary: 'bg-m-raised text-m-ink border border-m-line hover:border-m-line-strong font-semibold',
   ghost: 'text-m-body hover:text-m-ink hover:bg-m-raised font-medium',
+  danger: 'bg-m-coral/10 text-m-coral border border-m-coral/40 hover:bg-m-coral/15 font-semibold',
+  outline: 'border border-m-teal/50 text-m-teal hover:bg-m-teal/10 font-semibold',
 };
 const SIZES = {
   sm: 'h-9 px-3 text-xs gap-1.5',
@@ -169,3 +171,107 @@ export function Reveal({ children, delay = 0, className = '', as = 'div' }) {
     </Comp>
   );
 }
+
+/* ------------------------------------------------------------- Magnetic */
+// Subtle magnetic pull for primary CTAs (fine pointers only, ≤ 6px).
+export function Magnetic({ children, strength = 0.18, max = 6, className = '' }) {
+  const reduce = useReducedMotion();
+  const ref = useRef(null);
+  const x = useSpring(0, { stiffness: 300, damping: 20 });
+  const y = useSpring(0, { stiffness: 300, damping: 20 });
+  const fine = typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches;
+  if (reduce || !fine) return <span className={`inline-flex ${className}`}>{children}</span>;
+  const onMove = (e) => {
+    const r = ref.current.getBoundingClientRect();
+    const dx = (e.clientX - (r.left + r.width / 2)) * strength;
+    const dy = (e.clientY - (r.top + r.height / 2)) * strength;
+    x.set(Math.max(-max, Math.min(max, dx)));
+    y.set(Math.max(-max, Math.min(max, dy)));
+  };
+  const reset = () => {
+    x.set(0);
+    y.set(0);
+  };
+  return (
+    <motion.span ref={ref} style={{ x, y }} onPointerMove={onMove} onPointerLeave={reset} className={`inline-flex ${className}`}>
+      {children}
+    </motion.span>
+  );
+}
+
+/* ------------------------------------------------------------ Countdown */
+// Real deadline countdown. Coral when ≤ 30 days (matches backend closing_soon).
+export function daysUntil(date) {
+  if (!date) return null;
+  return Math.ceil((new Date(date).getTime() - Date.now()) / 86400000);
+}
+
+export function Countdown({ deadline, days, status, compact = false, className = '' }) {
+  const d = days ?? daysUntil(deadline);
+  if (d == null) return null;
+  if (status === 'upcoming') {
+    return (
+      <span className={`inline-flex items-center gap-1 rounded-full border border-m-line-strong px-2 py-0.5 text-[11px] font-semibold text-m-body ${className}`}>
+        Opens soon
+      </span>
+    );
+  }
+  if (d < 0) {
+    return (
+      <span className={`inline-flex items-center rounded-full border border-m-line px-2 py-0.5 text-[11px] font-semibold text-m-muted ${className}`}>
+        Closed
+      </span>
+    );
+  }
+  const soon = d <= 30;
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+        soon ? 'border-m-coral/45 text-m-coral' : 'border-m-gold/45 text-m-gold'
+      } ${className}`}
+      title={deadline ? `Deadline ${new Date(deadline).toLocaleDateString()}` : undefined}
+    >
+      <span className="font-data">{d}</span>
+      {compact ? 'd' : d === 1 ? ' day left' : ' days left'}
+    </span>
+  );
+}
+
+/* --------------------------------------------------------------- Avatar */
+export function Avatar({ src, name = '', size = 36, className = '', ring = false }) {
+  const initials = name.replace(/^Dr\.?\s+/, '').split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  const style = { width: size, height: size };
+  const cls = `shrink-0 rounded-full border border-m-line bg-m-raised object-cover ${ring ? 'ring-2 ring-m-teal/60 ring-offset-2 ring-offset-m-panel' : ''} ${className}`;
+  if (src) return <img src={src} alt="" style={style} className={cls} loading="lazy" />;
+  return (
+    <span aria-hidden style={style} className={`${cls} flex items-center justify-center font-data text-[11px] text-m-body`}>
+      {initials || '?'}
+    </span>
+  );
+}
+
+/* ----------------------------------------------------------------- Chip */
+export function Chip({ active = false, children, className = '', ...rest }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      className={`m-focus inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-150 ${
+        active ? 'border-m-teal/60 bg-m-teal/10 text-m-ink' : 'border-m-line bg-m-panel text-m-body hover:border-m-line-strong hover:text-m-ink'
+      } ${className}`}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+/* ------------------------------------------------------------- Stagger */
+export const staggerParent = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.04 } },
+};
+export const staggerChild = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.22, ease: EASE } },
+};

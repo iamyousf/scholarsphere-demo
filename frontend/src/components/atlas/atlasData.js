@@ -114,6 +114,8 @@ async function load() {
     .sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
 
   return {
+    scholarships,
+    mentors,
     countries,
     arcs,
     stats,
@@ -127,6 +129,11 @@ async function load() {
     },
     ok: schRes.status === 'fulfilled' || menRes.status === 'fulfilled',
   };
+}
+
+/** Drop the cache (e.g. after saving a scholarship). */
+export function invalidateAtlas() {
+  cache = null;
 }
 
 /** Shared, cached public atlas data (scholarships + mentors + stats). */
