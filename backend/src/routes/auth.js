@@ -73,6 +73,7 @@ async function getUserWithStats(user) {
     name: user.name,
     email: user.email,
     role: user.role,
+    is_demo: user.email.endsWith('@demo.com'),
     avatar_seed: user.avatar_seed,
     avatar_url: user.avatar_url,
     headline: user.headline,

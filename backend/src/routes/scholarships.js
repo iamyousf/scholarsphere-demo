@@ -20,18 +20,29 @@ function formatScholarship(s, isSaved = false) {
     requiredDocs = [];
   }
 
-  // Calculate days remaining
+  // Calculate days remaining and application window status
   const now = new Date();
   const deadlineDate = new Date(s.deadline);
+  const opensAtDate = s.opens_at ? new Date(s.opens_at) : null;
   const diffTime = deadlineDate - now;
   const daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  const isClosingSoon = daysRemaining >= 0 && daysRemaining <= 30;
+
+  let deadlineStatus = 'open';
+  if (opensAtDate && opensAtDate > now) {
+    deadlineStatus = 'upcoming';
+  } else if (daysRemaining < 0) {
+    deadlineStatus = 'closed';
+  } else if (daysRemaining <= 30) {
+    deadlineStatus = 'closing_soon';
+  }
+  const isClosingSoon = deadlineStatus === 'closing_soon';
 
   return {
     ...s,
     tags,
     required_documents: requiredDocs,
     days_remaining: daysRemaining,
+    deadline_status: deadlineStatus,
     is_closing_soon: isClosingSoon,
     is_saved: isSaved
   };

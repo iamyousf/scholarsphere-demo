@@ -92,7 +92,9 @@ model Scholarship {
   funding_type       String             // "full" | "partial"
   amount_description String
   deadline           DateTime
+  opens_at           DateTime?
   description        String
+  official_url       String?            // Official application / program portal URL
   image_url          String?            // Representative high quality campus photo
   tags               String             // JSON array string
   required_documents String             // JSON array string
@@ -178,14 +180,17 @@ model SavedScholarship {
 }
 
 model Review {
-  id           Int           @id @default(autoincrement())
-  mentor_id    Int
-  mentor       MentorProfile @relation(fields: [mentor_id], references: [id], onDelete: Cascade)
-  student_name String
-  rating       Int
-  comment      String
-  likes_count  Int           @default(0)
-  created_at   DateTime      @default(now())
+  id                 Int           @id @default(autoincrement())
+  mentor_id          Int
+  mentor             MentorProfile @relation(fields: [mentor_id], references: [id], onDelete: Cascade)
+  student_id         Int?
+  student_name       String
+  student_avatar_url String?
+  rating             Int
+  comment            String
+  likes_count        Int           @default(0)
+  is_demo            Boolean       @default(true)
+  created_at         DateTime      @default(now())
 }
 
 model Notification {

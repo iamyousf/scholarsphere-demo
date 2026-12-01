@@ -50,6 +50,7 @@ router.get('/', authenticate, async (req, res) => {
           select: {
             id: true,
             name: true,
+            email: true,
             avatar_url: true,
             avatar_seed: true,
             headline: true,
@@ -61,7 +62,19 @@ router.get('/', authenticate, async (req, res) => {
         }
       }
     });
-    res.json(requests);
+    const formatted = requests.map((r) => ({
+      ...r,
+      student: {
+        id: r.student.id,
+        name: r.student.name,
+        avatar_url: r.student.avatar_url,
+        avatar_seed: r.student.avatar_seed,
+        headline: r.student.headline,
+        country_of_origin: r.student.country_of_origin,
+        is_demo: r.student.email.endsWith('@demo.com'),
+      },
+    }));
+    res.json(formatted);
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Failed to fetch service requests' });

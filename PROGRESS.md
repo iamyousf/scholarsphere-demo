@@ -76,3 +76,39 @@
 ### Verification Results
 - `npm --prefix frontend run build` passed with `0` errors.
 - Static audit confirmed `0` occurrences of `purple-`, `indigo-`, `backdrop-blur`, and `alert(` across `frontend/src/`.
+
+---
+
+## Phase 3 — Content, Demo Labeling & Recommendation Clarity (Completed)
+
+### Changes Implemented
+1. **Additive Non-Destructive Schema Update (`backend/prisma/schema.prisma`):**
+   - Added `official_url String?` and `opens_at DateTime?` to `Scholarship`.
+   - Pushed safely to Neon PostgreSQL via `npx prisma db push` without resetting or wiping any existing records.
+2. **Official Scholarship Enrichment (`backend/scripts/enrich_phase3_data.js` & `backend/src/routes/scholarships.js`):**
+   - Populated real official application portal URLs (`official_url`) and application window dates across all `40` scholarships non-destructively.
+   - Added `deadline_status` computation (`open`, `closing_soon`, `upcoming`, `closed`) in `scholarships.js` (`19` Open, `12` Closing Soon, `9` Upcoming).
+3. **Demo Labeling & Transparent Matching:**
+   - Added `is_demo` flag to `auth.js`, `mentors.js`, and `serviceRequests.js` payloads; surfaced `DemoBadge` across profiles, reviews, login quick-cards, and custom student requests.
+   - Displayed full criterion-by-criterion score breakdown (`+30` Field, `+25` Country, `+20` GPA, `+15` Degree, `+10` Funding) on `ScholarshipDetailPage.jsx` and `ScholarshipCard.jsx`.
+
+---
+
+## Phase 4 — Trust & Quality Upgrades (Completed)
+
+### Changes Implemented
+1. **Completed-Session-Gated Reviews (`backend/prisma/schema.prisma`, `backend/src/routes/mentors.js`, `MentorProfilePage.jsx`):**
+   - Added `student_id Int?`, `student_avatar_url String?`, and `is_demo Boolean @default(true)` to `Review` (existing 192 seeded reviews automatically marked `is_demo = true`).
+   - Added `POST /api/mentors/:id/reviews` requiring student auth, a `completed` `LiveSession` with that mentor (`403` otherwise), and 1 review per student per mentor, with automatic `MentorProfile.rating` and `total_reviews` recalculation.
+   - Displayed reviewer name, headshot photo (or initial avatar), and `Demo` vs `Verified Session` badges on every review.
+2. **Verified Feedback Indicator:**
+   - Added `computeFeedbackStats()` returning `non_demo_reviews_count`, `non_demo_average_rating`, and `feedback_verified` (`>= 5` non-demo reviews and `>= 4.3` average), rendered via `VerifiedFeedbackBadge` on `MentorCard.jsx` and `MentorProfilePage.jsx`.
+3. **Standardized Feedback & States:**
+   - Verified zero `window.alert()` usage and standardized `LoadingState`, `ErrorState`, `EmptyState`, and `ToastProvider` across all 19 pages.
+
+### Verification Results
+- `npm --prefix frontend run build`: Passed (`1664 modules`, `0` errors).
+- Live Neon PostgreSQL API suite:
+  - `40/40` scholarships have `official_url` (`19` open, `12` closing_soon, `9` upcoming).
+  - `50/50` mentors marked `is_demo: true`, `feedback_verified: false` until `5+` real completed-session reviews are submitted.
+  - `student.ahmed@demo.com` (`can_leave_review: true` for Sara Chen) vs `student.ali@demo.com` (`can_leave_review: false`, `POST /reviews` rejected with `403`).

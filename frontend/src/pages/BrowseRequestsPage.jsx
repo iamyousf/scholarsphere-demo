@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Filter, Clock, DollarSign, CheckCircle, Briefcase } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { getAvatarUrl } from '../utils/avatar';
-import { PageHeader, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
+import { PageHeader, LoadingState, ErrorState, EmptyState, DemoBadge } from '../components/ui/Primitives';
 import api from '../services/api';
 
 const CATEGORIES = [
@@ -141,7 +141,10 @@ const BrowseRequestsPage = () => {
                     className="w-10 h-10 rounded-full border border-campus-border object-cover bg-campus-subtle"
                   />
                   <div>
-                    <h3 className="text-xs font-semibold text-slate-900">{req.student.name}</h3>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-xs font-semibold text-slate-900">{req.student.name}</h3>
+                      {req.student.is_demo && <DemoBadge />}
+                    </div>
                     <p className="text-[11px] text-slate-500">{req.student.headline || 'Student'}</p>
                   </div>
                 </div>
