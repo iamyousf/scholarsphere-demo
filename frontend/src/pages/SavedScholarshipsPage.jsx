@@ -1,21 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Bookmark,
-  RefreshCw,
-  Calendar,
-  Clock,
-  CheckCircle2,
-  Scale,
-  ExternalLink
-} from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Bookmark, CalendarClock, CalendarDays, ExternalLink, RefreshCw, Scale, Trash2 } from 'lucide-react';
 import ScholarshipCompareModal from '../components/ScholarshipCompareModal';
-import { PageHeader, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
+import { EmptyState, ErrorState, LoadingState, PageHeader, Panel, PanelTitle } from '../components/ui/Primitives';
+import { Button, Countdown, staggerChild, staggerParent } from '../components/meridian';
+import Tabs from '../components/meridian/Tabs';
+import { ContextPanel } from '../components/shell/ShellContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 
 const TRACKER_STAGES = ['Saved', 'Preparing', 'Applied', 'Interview', 'Result'];
+const STAGE_HINT = {
+  Saved: 'Read the official page and confirm eligibility.',
+  Preparing: 'Work through the document checklist; ask a mentor to review your SOP.',
+  Applied: 'Note the submission date and any referee follow-ups.',
+  Interview: 'Book a mock interview with a mentor who held this award.',
+  Result: 'Record the outcome. It helps you plan the next cycle.',
+};
 
 export default function SavedScholarshipsPage() {
   const { refreshUser } = useAuth();
@@ -25,7 +28,7 @@ export default function SavedScholarshipsPage() {
   const [urgentReminders, setUrgentReminders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [viewMode, setViewMode] = useState('tracker'); // 'tracker' | 'calendar'
+  const [viewMode, setViewMode] = useState('tracker');
   const [noteDrafts, setNoteDrafts] = useState({});
   const [compareList, setCompareList] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -34,10 +37,7 @@ export default function SavedScholarshipsPage() {
     setLoading(true);
     setError('');
     try {
-      const [savedRes, remRes] = await Promise.all([
-        api.get('/scholarships/saved'),
-        api.get('/scholarships/reminders'),
-      ]);
+      const [savedRes, remRes] = await Promise.all([api.get('/scholarships/saved'), api.get('/scholarships/reminders')]);
       const list = savedRes.data || [];
       setSavedScholarships(list);
       setUrgentReminders(remRes.data?.urgent_scholarships || []);
@@ -73,10 +73,8 @@ export default function SavedScholarshipsPage() {
   const handleStageChange = async (id, stage) => {
     try {
       await api.patch(`/scholarships/${id}/tracker`, { tracker_status: stage });
-      setSavedScholarships((prev) =>
-        prev.map((s) => (s.id === id ? { ...s, tracker_status: stage } : s))
-      );
-      toast.success(`Application stage updated to "${stage}".`);
+      setSavedScholarships((prev) => prev.map((s) => (s.id === id ? { ...s, tracker_status: stage } : s)));
+      toast.success(`Stage updated to “${stage}”.`);
     } catch (e) {
       toast.error('Failed to update tracker stage.');
     }
@@ -85,7 +83,7 @@ export default function SavedScholarshipsPage() {
   const handleSaveNotes = async (id) => {
     try {
       await api.patch(`/scholarships/${id}/tracker`, { tracker_notes: noteDrafts[id] || '' });
-      toast.success('Application notes saved.');
+      toast.success('Note saved.');
     } catch (e) {
       toast.error('Failed to save notes.');
     }
@@ -102,265 +100,250 @@ export default function SavedScholarshipsPage() {
     });
   };
 
-  // Group tracked scholarships by month for Deadline Calendar
-  const groupedByMonth = savedScholarships.reduce((acc, s) => {
-    const label = new Date(s.deadline).toLocaleDateString(undefined, {
-      month: 'long',
-      year: 'numeric',
-    });
-    if (!acc[label]) acc[label] = [];
-    acc[label].push(s);
-    return acc;
-  }, {});
+  const groupedByMonth = [...savedScholarships]
+    .sort((a, b) => new Date(a.deadline) - new Date(b.deadline))
+    .reduce((acc, s) => {
+      const label = new Date(s.deadline).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      (acc[label] = acc[label] || []).push(s);
+      return acc;
+    }, {});
+
+  const counts = TRACKER_STAGES.map((st) => ({ st, n: savedScholarships.filter((s) => (s.tracker_status || 'Saved') === st).length }));
+  const total = savedScholarships.length || 1;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader
-        icon={Bookmark}
-        title={`Application Tracker & Deadlines (${savedScholarships.length})`}
-        subtitle="Track stages from Saved to Result, monitor deadline reminders, and compare programs"
+        eyebrow="Your shortlist"
+        title="Application tracker"
+        subtitle="Move each program from Saved to Result, with real deadline countdowns and private notes."
         action={
-          <div className="flex items-center gap-2">
+          <>
             {compareList.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setCompareOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-forest-900 hover:bg-forest-950 text-white text-xs font-semibold tabular-nums"
-              >
-                <Scale className="w-3.5 h-3.5" />
-                <span>Compare ({compareList.length}/3)</span>
-              </button>
+              <Button size="sm" onClick={() => setCompareOpen(true)}>
+                <Scale className="h-3.5 w-3.5" aria-hidden /> Compare <span className="font-data">{compareList.length}/3</span>
+              </Button>
             )}
-            <button
-              type="button"
-              onClick={fetchSaved}
-              className="p-2 rounded-lg border border-campus-border text-slate-600 hover:text-forest-900 hover:bg-campus-subtle transition-colors"
-              title="Refresh saved list"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-            </button>
-          </div>
+            <Button variant="secondary" size="sm" onClick={fetchSaved} aria-label="Refresh tracker">
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden />
+            </Button>
+          </>
         }
       />
 
-      {/* In-App Deadline Reminders Banner */}
       {urgentReminders.length > 0 && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2">
-          <div className="flex items-center gap-2 text-amber-900 font-semibold text-xs">
-            <Clock className="w-4 h-4" />
-            <span>In-App Deadline Reminders: {urgentReminders.length} tracked award(s) due within 30 days</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
+        <div className="rounded-xl border border-m-coral/40 bg-m-coral/[0.08] p-4">
+          <p className="flex items-center gap-2 text-xs font-semibold text-m-coral">
+            <CalendarClock className="h-4 w-4" aria-hidden />
+            <span className="font-data">{urgentReminders.length}</span> tracked award{urgentReminders.length === 1 ? '' : 's'} due within 30 days
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
             {urgentReminders.map((u) => (
-              <Link
-                key={u.id}
-                to={`/scholarships/${u.id}`}
-                className="text-[11px] bg-white border border-amber-200 text-amber-900 px-2.5 py-1 rounded-lg hover:bg-amber-100/60 font-medium tabular-nums"
-              >
-                {u.title} · {u.days_remaining}d left ({u.tracker_status || 'Saved'})
+              <Link key={u.id} to={`/scholarships/${u.id}`} className="m-focus rounded-lg border border-m-line bg-m-panel px-2.5 py-1 text-[11px] text-m-ink hover:border-m-line-strong">
+                {u.title} · <span className="font-data text-m-coral">{u.days_remaining}d</span> · {u.tracker_status || 'Saved'}
               </Link>
             ))}
           </div>
         </div>
       )}
 
-      {/* View Switcher */}
-      <div className="bg-white rounded-xl border border-campus-border p-1.5 flex gap-1.5 text-xs w-fit">
-        <button
-          type="button"
-          onClick={() => setViewMode('tracker')}
-          className={`px-3 py-1.5 rounded-lg font-semibold ${
-            viewMode === 'tracker' ? 'bg-forest-900 text-white' : 'text-slate-600 hover:bg-campus-subtle'
-          }`}
-        >
-          Pipeline Tracker
-        </button>
-        <button
-          type="button"
-          onClick={() => setViewMode('calendar')}
-          className={`px-3 py-1.5 rounded-lg font-semibold inline-flex items-center gap-1.5 ${
-            viewMode === 'calendar' ? 'bg-forest-900 text-white' : 'text-slate-600 hover:bg-campus-subtle'
-          }`}
-        >
-          <Calendar className="w-3.5 h-3.5" />
-          <span>Deadline Calendar</span>
-        </button>
-      </div>
+      {savedScholarships.length > 0 && (
+        <Panel>
+          <PanelTitle>Pipeline</PanelTitle>
+          <div className="flex h-2 overflow-hidden rounded-full bg-m-line" role="img" aria-label={counts.map((c) => `${c.st} ${c.n}`).join(', ')}>
+            {counts.map((c, i) => (
+              <motion.span
+                key={c.st}
+                initial={{ width: 0 }}
+                animate={{ width: `${(c.n / total) * 100}%` }}
+                transition={{ duration: 0.6, delay: i * 0.05 }}
+                className="h-full"
+                style={{ background: `rgb(var(--m-teal) / ${0.35 + i * 0.16})` }}
+              />
+            ))}
+          </div>
+          <ul className="mt-3 grid grid-cols-5 gap-1 text-center">
+            {counts.map((c) => (
+              <li key={c.st}>
+                <span className={`block font-data text-lg ${c.n ? 'text-m-teal' : 'text-m-muted'}`}>{c.n}</span>
+                <span className="text-[10.5px] text-m-muted">{c.st}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+
+      <Tabs
+        value={viewMode}
+        onChange={setViewMode}
+        tabs={[
+          { id: 'tracker', label: 'Pipeline', count: savedScholarships.length },
+          { id: 'calendar', label: 'Deadline calendar' },
+        ]}
+      />
 
       {loading ? (
-        <LoadingState message="Loading application tracker..." />
+        <LoadingState message="Loading application tracker…" />
       ) : error ? (
         <ErrorState message={error} onRetry={fetchSaved} />
       ) : savedScholarships.length === 0 ? (
         <EmptyState
           icon={Bookmark}
-          title="No Saved Scholarships Yet"
-          description="Use the bookmark button on any scholarship card in Recommendations or the Directory to track it here."
-          action={
-            <Link
-              to="/scholarships"
-              className="inline-block px-4 py-2 bg-forest-900 text-white font-semibold text-xs rounded-lg hover:bg-forest-950 transition-colors"
-            >
-              Browse Scholarships
-            </Link>
-          }
+          title="Your shortlist is empty"
+          description="Bookmark 2–3 scholarships you would genuinely apply to. Each one gets a stage, a countdown and a notes field here."
+          action={<Button to="/dashboard" size="sm">See your best matches</Button>}
         />
       ) : viewMode === 'calendar' ? (
-        <div className="space-y-3">
+        <motion.div variants={staggerParent} initial="hidden" animate="show" className="space-y-3">
           {Object.entries(groupedByMonth).map(([monthLabel, items]) => (
-            <div key={monthLabel} className="bg-white rounded-xl border border-campus-border p-4 space-y-2.5 shadow-xs">
-              <h2 className="font-serif font-semibold text-sm text-slate-900 flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-forest-800" />
-                <span>{monthLabel}</span>
-              </h2>
-              <div className="divide-y divide-campus-border">
-                {items.map((item) => (
-                  <div key={item.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div>
-                      <Link
-                        to={`/scholarships/${item.id}`}
-                        className="font-semibold text-slate-900 hover:text-forest-900 hover:underline"
-                      >
-                        {item.title}
-                      </Link>
-                      <p className="text-[11px] text-slate-500">
-                        {item.country} · Stage: <strong>{item.tracker_status || 'Saved'}</strong>
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3 tabular-nums">
-                      <span className="font-semibold text-slate-800">
-                        {new Date(item.deadline).toLocaleDateString(undefined, {
-                          month: 'short',
-                          day: 'numeric',
-                        })}
-                      </span>
-                      {item.official_url && (
-                        <a
-                          href={item.official_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-forest-900 font-semibold inline-flex items-center gap-1 hover:underline"
-                        >
-                          <span>Apply</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <motion.div key={monthLabel} variants={staggerChild}>
+              <Panel>
+                <PanelTitle icon={CalendarDays}>{monthLabel}</PanelTitle>
+                <ul className="divide-y divide-m-line">
+                  {items.map((item) => (
+                    <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
+                      <div className="flex items-center gap-3">
+                        <span className="w-10 text-center">
+                          <span className="block font-data text-lg leading-none text-m-gold">{new Date(item.deadline).getDate()}</span>
+                          <span className="text-[10px] uppercase text-m-muted">{new Date(item.deadline).toLocaleDateString(undefined, { weekday: 'short' })}</span>
+                        </span>
+                        <div>
+                          <Link to={`/scholarships/${item.id}`} className="m-focus rounded font-semibold text-m-ink hover:text-m-teal">
+                            {item.title}
+                          </Link>
+                          <p className="text-[11px] text-m-muted">{item.country} · {item.tracker_status || 'Saved'}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Countdown deadline={item.deadline} days={item.days_remaining} status={item.deadline_status} />
+                        {item.official_url && (
+                          <a href={item.official_url} target="_blank" rel="noopener noreferrer" className="m-focus inline-flex items-center gap-1 rounded font-semibold text-m-teal hover:underline">
+                            Apply <ExternalLink className="h-3 w-3" aria-hidden />
+                          </a>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       ) : (
-        <div className="space-y-3">
+        <motion.div variants={staggerParent} initial="hidden" animate="show" className="space-y-3">
           {savedScholarships.map((s) => {
             const stage = s.tracker_status || 'Saved';
+            const stageIdx = TRACKER_STAGES.indexOf(stage);
             const compared = compareList.some((c) => c.id === s.id);
             return (
-              <div
-                key={s.id}
-                className="bg-white rounded-xl border border-campus-border shadow-xs p-4 sm:p-5 space-y-3"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-forest-50 text-forest-900 border border-forest-200">
-                        {s.country}
-                      </span>
-                      {s.intake && (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-campus-subtle border border-campus-border text-slate-700">
-                          {s.intake} Intake
-                        </span>
-                      )}
-                      <span className="text-[11px] text-slate-500 tabular-nums">
-                        Deadline: {new Date(s.deadline).toLocaleDateString()} ({s.days_remaining}d)
-                      </span>
+              <motion.div key={s.id} variants={staggerChild}>
+                <Panel>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                        <span className="rounded border border-m-line px-1.5 py-0.5 text-m-body">{s.country}</span>
+                        {s.intake && <span className="text-m-muted">{s.intake} intake</span>}
+                        <Countdown deadline={s.deadline} days={s.days_remaining} status={s.deadline_status} />
+                      </div>
+                      <Link to={`/scholarships/${s.id}`} state={{ preview: s }} className="m-focus mt-1.5 block rounded font-display text-lg leading-snug text-m-ink hover:text-m-teal">
+                        {s.title}
+                      </Link>
+                      <p className="text-xs text-m-muted">{s.provider}</p>
                     </div>
-                    <Link
-                      to={`/scholarships/${s.id}`}
-                      className="font-serif font-semibold text-base text-slate-900 hover:text-forest-900 hover:underline mt-1 block"
-                    >
-                      {s.title}
-                    </Link>
-                    <p className="text-xs text-slate-500">{s.provider}</p>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => toggleCompare(s)}
-                      className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 ${
-                        compared
-                          ? 'bg-forest-900 text-white border-forest-900'
-                          : 'bg-white text-slate-700 border-campus-border hover:bg-campus-subtle'
-                      }`}
-                    >
-                      <Scale className="w-3 h-3" />
-                      <span>{compared ? 'Selected' : 'Compare'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRemove(s.id)}
-                      className="px-2.5 py-1 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 text-[11px] font-semibold"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </div>
-
-                {/* Stage Progression Stepper */}
-                <div className="pt-2 border-t border-campus-border space-y-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Application Stage
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {TRACKER_STAGES.map((st) => (
+                    <div className="flex items-center gap-1.5">
                       <button
-                        key={st}
                         type="button"
-                        onClick={() => handleStageChange(s.id, st)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border inline-flex items-center gap-1 transition-colors ${
-                          stage === st
-                            ? 'bg-forest-900 text-white border-forest-900'
-                            : 'bg-campus-canvas text-slate-700 border-campus-border hover:bg-campus-subtle'
+                        onClick={() => toggleCompare(s)}
+                        aria-pressed={compared}
+                        className={`m-focus inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold ${
+                          compared ? 'border-m-teal/60 bg-m-teal/10 text-m-teal' : 'border-m-line text-m-body hover:border-m-line-strong'
                         }`}
                       >
-                        {stage === st && <CheckCircle2 className="w-3 h-3" />}
-                        <span>{st}</span>
+                        <Scale className="h-3.5 w-3.5" aria-hidden /> {compared ? 'Selected' : 'Compare'}
                       </button>
-                    ))}
+                      <button type="button" onClick={() => handleRemove(s.id)} aria-label={`Remove ${s.title} from tracker`} className="m-focus inline-flex h-8 w-8 items-center justify-center rounded-lg border border-m-line text-m-muted hover:border-m-coral/50 hover:text-m-coral">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
-                </div>
 
-                {/* Notes */}
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="text"
-                    value={noteDrafts[s.id] ?? ''}
-                    onChange={(e) => setNoteDrafts({ ...noteDrafts, [s.id]: e.target.value })}
-                    placeholder="Personal tracker note (e.g., referee reminder, SOP draft v2)..."
-                    className="flex-1 px-3 py-1.5 text-xs bg-campus-subtle border border-campus-border rounded-lg focus:bg-white focus:border-forest-800 outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleSaveNotes(s.id)}
-                    className="px-3.5 py-1.5 bg-white hover:bg-campus-subtle border border-campus-border text-slate-800 font-semibold text-xs rounded-lg"
-                  >
-                    Save Note
-                  </button>
-                </div>
-              </div>
+                  <fieldset className="mt-4">
+                    <legend className="m-label mb-2">Stage</legend>
+                    <div className="grid grid-cols-5 gap-1">
+                      {TRACKER_STAGES.map((st, i) => {
+                        const reached = i <= stageIdx;
+                        return (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => handleStageChange(s.id, st)}
+                            aria-pressed={stage === st}
+                            className={`m-focus relative rounded-md px-1 pb-1.5 pt-2.5 text-[11px] font-semibold transition-colors duration-150 ${
+                              stage === st ? 'text-m-ink' : reached ? 'text-m-body' : 'text-m-muted hover:text-m-ink'
+                            }`}
+                          >
+                            <span aria-hidden className={`absolute inset-x-0 top-0 h-1 rounded-full ${reached ? 'bg-m-teal' : 'bg-m-line'}`} />
+                            {st}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-2 text-xs text-m-body"><span className="text-m-muted">Next:</span> {STAGE_HINT[stage]}</p>
+                  </fieldset>
+
+                  <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                    <label htmlFor={`note-${s.id}`} className="sr-only">Private note for {s.title}</label>
+                    <input
+                      id={`note-${s.id}`}
+                      type="text"
+                      value={noteDrafts[s.id] ?? ''}
+                      onChange={(e) => setNoteDrafts({ ...noteDrafts, [s.id]: e.target.value })}
+                      placeholder="Private note (e.g. referee reminder, SOP draft v2)…"
+                      className="m-input h-9 flex-1 py-0 text-xs"
+                    />
+                    <Button variant="secondary" size="sm" onClick={() => handleSaveNotes(s.id)}>Save note</Button>
+                  </div>
+                </Panel>
+              </motion.div>
             );
           })}
-        </div>
+        </motion.div>
       )}
 
-      <ScholarshipCompareModal
-        isOpen={compareOpen}
-        onClose={() => setCompareOpen(false)}
-        scholarships={compareList}
-      />
+      <ScholarshipCompareModal isOpen={compareOpen} onClose={() => setCompareOpen(false)} scholarships={compareList} />
+
+      <ContextPanel>
+        <Panel>
+          <PanelTitle icon={CalendarClock}>Next five deadlines</PanelTitle>
+          {savedScholarships.length === 0 ? (
+            <p className="text-xs text-m-body">Deadlines for your saved programs will appear here.</p>
+          ) : (
+            <ul className="space-y-2">
+              {[...savedScholarships]
+                .filter((s) => s.days_remaining >= 0)
+                .sort((a, b) => a.days_remaining - b.days_remaining)
+                .slice(0, 5)
+                .map((s) => (
+                  <li key={s.id} className="flex items-center justify-between gap-2 text-xs">
+                    <Link to={`/scholarships/${s.id}`} className="m-focus truncate rounded text-m-ink hover:text-m-teal">{s.title}</Link>
+                    <Countdown deadline={s.deadline} days={s.days_remaining} status={s.deadline_status} compact />
+                  </li>
+                ))}
+            </ul>
+          )}
+        </Panel>
+        <Panel>
+          <PanelTitle>Stage guide</PanelTitle>
+          <ol className="space-y-2 text-xs">
+            {TRACKER_STAGES.map((st, i) => (
+              <li key={st} className="flex gap-2">
+                <span className="font-data text-m-teal">{i + 1}</span>
+                <span><span className="font-semibold text-m-ink">{st}.</span> <span className="text-m-body">{STAGE_HINT[st]}</span></span>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+      </ContextPanel>
     </div>
   );
 }
