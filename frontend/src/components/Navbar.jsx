@@ -11,12 +11,12 @@ import {
   Bell,
   LogOut,
   User,
-  Settings,
-  Sparkles,
-  CheckCircle2,
-  Calendar,
   Layers,
-  ChevronDown
+  ChevronDown,
+  Menu,
+  X,
+  FlaskConical,
+  Briefcase
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getAvatarUrl } from '../utils/avatar';
@@ -30,13 +30,15 @@ export default function Navbar() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [showMarketplaceMenu, setShowMarketplaceMenu] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
   const notifRef = useRef(null);
   const profileRef = useRef(null);
+  const marketplaceRef = useRef(null);
 
-  // Fetch notifications periodically or on mount
   const fetchNotifications = async () => {
     if (!user) return;
     try {
@@ -54,7 +56,13 @@ export default function Navbar() {
     return () => clearInterval(interval);
   }, [user]);
 
-  // Handle outside clicks to close dropdowns
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setShowMarketplaceMenu(false);
+    setShowNotifications(false);
+    setShowProfileMenu(false);
+  }, [location.pathname]);
+
   useEffect(() => {
     function handleClickOutside(event) {
       if (notifRef.current && !notifRef.current.contains(event.target)) {
@@ -63,15 +71,31 @@ export default function Navbar() {
       if (profileRef.current && !profileRef.current.contains(event.target)) {
         setShowProfileMenu(false);
       }
+      if (marketplaceRef.current && !marketplaceRef.current.contains(event.target)) {
+        setShowMarketplaceMenu(false);
+      }
+    }
+    function handleEscape(event) {
+      if (event.key === 'Escape') {
+        setShowNotifications(false);
+        setShowProfileMenu(false);
+        setShowMarketplaceMenu(false);
+        setMobileMenuOpen(false);
+      }
     }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
       navigate(`/scholarships?search=${encodeURIComponent(searchQuery.trim())}`);
+      setMobileMenuOpen(false);
     }
   };
 
@@ -104,194 +128,197 @@ export default function Navbar() {
     return location.pathname.startsWith(path);
   };
 
+  const navLinkClass = (active) =>
+    `flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
+      active
+        ? 'border-forest-900 text-forest-900'
+        : 'border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'
+    }`;
+
   return (
-    <header className="fixed top-0 left-0 right-0 z-40 bg-white border-b border-slate-200/90 shadow-sm h-14">
+    <header className="fixed top-0 left-0 right-0 z-40 bg-white border-b border-campus-border h-14">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-3">
-        {/* Left: Logo & Search */}
+        {/* Left: Logo + Search */}
         <div className="flex items-center gap-3 md:gap-5 flex-1 max-w-md">
-          <Link to={user ? (isStudent ? '/dashboard' : '/mentor-dashboard') : '/'} className="flex items-center gap-2 group flex-shrink-0">
-            <div className="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-200 group-hover:bg-indigo-700 transition">
-              <GraduationCap className="w-5 h-5" />
+          <Link
+            to={user ? (isStudent ? '/dashboard' : '/mentor-dashboard') : '/'}
+            className="flex items-center gap-2.5 group flex-shrink-0"
+          >
+            <div className="w-8 h-8 rounded-lg bg-forest-900 flex items-center justify-center text-white group-hover:bg-forest-950 transition-colors">
+              <GraduationCap className="w-4 h-4" />
             </div>
             <div className="hidden sm:block">
-              <span className="font-bold text-lg tracking-tight text-slate-900 leading-none block">
-                Scholar<span className="text-indigo-600">Sphere</span>
+              <span className="font-serif font-bold text-base tracking-tight text-slate-900 leading-none block">
+                Scholar<span className="text-forest-800">Sphere</span>
               </span>
-              <span className="text-[10px] text-slate-400 font-medium tracking-wide uppercase block mt-0.5">
-                Alumni Mentorship & AI Discovery
+              <span className="text-[10px] text-slate-500 font-medium tracking-wide uppercase block mt-0.5">
+                Academic Discovery & Mentorship
               </span>
             </div>
           </Link>
 
-          {/* Search bar (LinkedIn style) */}
-          <form onSubmit={handleSearchSubmit} className="relative flex-1 hidden md:block">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <form onSubmit={handleSearchSubmit} className="relative flex-1 hidden lg:block">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search scholarships, countries, mentors..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-1.5 bg-slate-100 hover:bg-slate-50 focus:bg-white text-xs text-slate-800 rounded-md border border-transparent focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 transition"
+              className="w-full pl-8 pr-3 py-1.5 bg-campus-subtle hover:bg-white focus:bg-white text-xs text-slate-800 rounded-lg border border-campus-border focus:border-forest-800 focus:outline-none focus:ring-1 focus:ring-forest-800 transition-colors"
             />
           </form>
         </div>
 
-        {/* Center/Right: Navigation items (LinkedIn style) */}
+        {/* Center/Right: Desktop Navigation */}
         {user ? (
-          <div className="flex items-center gap-1 sm:gap-4 md:gap-6">
-            <nav className="flex items-center gap-1 sm:gap-2 md:gap-4">
-              {/* Home / Feed */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <nav className="hidden md:flex items-center gap-1">
               <Link
                 to={isStudent ? '/dashboard' : '/mentor-dashboard'}
-                className={`flex flex-col items-center justify-center px-2 py-1 min-w-[54px] text-xs font-medium transition border-b-2 ${
-                  isActive(isStudent ? '/dashboard' : '/mentor-dashboard')
-                    ? 'border-indigo-600 text-indigo-600'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
+                className={navLinkClass(isActive(isStudent ? '/dashboard' : '/mentor-dashboard'))}
               >
-                <Home className="w-5 h-5 mb-0.5" />
-                <span className="hidden sm:inline text-[11px]">Home</span>
+                <Home className="w-3.5 h-3.5" />
+                <span>Home</span>
               </Link>
 
-              {/* Scholarships */}
-              <Link
-                to="/scholarships"
-                className={`flex flex-col items-center justify-center px-2 py-1 min-w-[54px] text-xs font-medium transition border-b-2 ${
-                  isActive('/scholarships')
-                    ? 'border-indigo-600 text-indigo-600'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <Award className="w-5 h-5 mb-0.5" />
-                <span className="hidden sm:inline text-[11px]">Scholarships</span>
+              <Link to="/scholarships" className={navLinkClass(isActive('/scholarships'))}>
+                <Award className="w-3.5 h-3.5" />
+                <span>Scholarships</span>
               </Link>
 
-              {/* Mentors */}
-              <Link
-                to="/mentors"
-                className={`flex flex-col items-center justify-center px-2 py-1 min-w-[54px] text-xs font-medium transition border-b-2 ${
-                  isActive('/mentors')
-                    ? 'border-indigo-600 text-indigo-600'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <Users className="w-5 h-5 mb-0.5" />
-                <span className="hidden sm:inline text-[11px]">Mentors</span>
+              <Link to="/mentors" className={navLinkClass(isActive('/mentors'))}>
+                <Users className="w-3.5 h-3.5" />
+                <span>Mentors</span>
               </Link>
 
-              {/* Live Sessions */}
-              <Link
-                to="/live-sessions"
-                className={`flex flex-col items-center justify-center px-2 py-1 min-w-[54px] text-xs font-medium transition border-b-2 ${
-                  isActive('/live-sessions')
-                    ? 'border-indigo-600 text-indigo-600'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <Video className="w-5 h-5 mb-0.5" />
-                <span className="hidden sm:inline text-[11px]">Live Calls</span>
+              <Link to="/live-sessions" className={navLinkClass(isActive('/live-sessions'))}>
+                <Video className="w-3.5 h-3.5" />
+                <span>Live Calls</span>
               </Link>
 
-              {/* Bookings */}
-              <Link
-                to="/bookings"
-                className={`flex flex-col items-center justify-center px-2 py-1 min-w-[54px] text-xs font-medium transition border-b-2 ${
-                  isActive('/bookings')
-                    ? 'border-indigo-600 text-indigo-600'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <Layers className="w-5 h-5 mb-0.5" />
-                <span className="hidden sm:inline text-[11px]">Services</span>
-              </Link>
-
-              {/* Marketplace / Connections Dropdown (Student) */}
               {isStudent && (
-                <div className="relative group">
-                  <button className="flex flex-col items-center justify-center px-2 py-1 min-w-[54px] text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
-                    <span className="flex items-center gap-0.5 mb-0.5"><Layers className="w-5 h-5" /><ChevronDown className="w-3 h-3" /></span>
-                    <span className="hidden sm:inline text-[11px]">Marketplace</span>
-                  </button>
-                  <div className="absolute top-full right-0 hidden group-hover:block w-40 bg-white border border-slate-200 shadow-xl rounded-lg py-1 mt-1 z-50">
-                    <Link to="/mentors" className="block px-4 py-2 text-xs text-slate-700 hover:bg-slate-50">Find a Mentor</Link>
-                    <Link to="/post-request" className="block px-4 py-2 text-xs text-slate-700 hover:bg-slate-50">Post a Request</Link>
-                    <Link to="/my-requests" className="block px-4 py-2 text-xs text-slate-700 hover:bg-slate-50">My Requests</Link>
-                  </div>
-                </div>
-              )}
-
-              {/* Connections (student only) */}
-              {isStudent && (
-                <Link
-                  to="/connections"
-                  className={`flex flex-col items-center justify-center px-2 py-1 min-w-[54px] text-xs font-medium transition border-b-2 ${
-                    isActive('/connections')
-                      ? 'border-indigo-600 text-indigo-600'
-                      : 'border-transparent text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  <Users className="w-5 h-5 mb-0.5" />
-                  <span className="hidden sm:inline text-[11px]">Connections</span>
+                <Link to="/connections" className={navLinkClass(isActive('/connections'))}>
+                  <Users className="w-3.5 h-3.5" />
+                  <span>Connections</span>
                 </Link>
               )}
 
-              {/* Marketplace Dropdown (Mentor) */}
-              {isMentor && (
-                <div className="relative group">
-                  <button className="flex flex-col items-center justify-center px-2 py-1 min-w-[54px] text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
-                    <span className="flex items-center gap-0.5 mb-0.5"><Layers className="w-5 h-5" /><ChevronDown className="w-3 h-3" /></span>
-                    <span className="hidden sm:inline text-[11px]">Marketplace</span>
-                  </button>
-                  <div className="absolute top-full right-0 hidden group-hover:block w-40 bg-white border border-slate-200 shadow-xl rounded-lg py-1 mt-1 z-50">
-                    <Link to="/browse-requests" className="block px-4 py-2 text-xs text-slate-700 hover:bg-slate-50">Browse Requests</Link>
-                    <Link to="/my-applications" className="block px-4 py-2 text-xs text-slate-700 hover:bg-slate-50">My Applications</Link>
+              {/* Click-accessible Marketplace Dropdown */}
+              <div className="relative" ref={marketplaceRef}>
+                <button
+                  type="button"
+                  onClick={() => setShowMarketplaceMenu((v) => !v)}
+                  aria-expanded={showMarketplaceMenu}
+                  className={navLinkClass(
+                    isActive('/bookings') ||
+                      isActive('/post-request') ||
+                      isActive('/my-requests') ||
+                      isActive('/browse-requests') ||
+                      isActive('/my-applications')
+                  )}
+                >
+                  <Briefcase className="w-3.5 h-3.5" />
+                  <span>Services</span>
+                  <ChevronDown
+                    className={`w-3 h-3 transition-transform ${showMarketplaceMenu ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                {showMarketplaceMenu && (
+                  <div className="absolute right-0 mt-1.5 w-52 bg-white border border-campus-border shadow-xs rounded-xl py-1.5 z-50 animate-page-enter motion-reduce:animate-none">
+                    {isStudent ? (
+                      <>
+                        <Link
+                          to="/bookings"
+                          className="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle hover:text-forest-900"
+                        >
+                          My Service Bookings
+                        </Link>
+                        <Link
+                          to="/post-request"
+                          className="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle hover:text-forest-900"
+                        >
+                          Post a Custom Request
+                        </Link>
+                        <Link
+                          to="/my-requests"
+                          className="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle hover:text-forest-900"
+                        >
+                          My Custom Requests
+                        </Link>
+                      </>
+                    ) : (
+                      <>
+                        <Link
+                          to="/browse-requests"
+                          className="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle hover:text-forest-900"
+                        >
+                          Browse Student Requests
+                        </Link>
+                        <Link
+                          to="/my-applications"
+                          className="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle hover:text-forest-900"
+                        >
+                          My Submitted Proposals
+                        </Link>
+                      </>
+                    )}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </nav>
 
-            <div className="h-6 w-px bg-slate-200 hidden sm:block"></div>
+            <div className="h-5 w-px bg-campus-border hidden md:block"></div>
 
             {/* Notification Bell */}
             <div className="relative" ref={notifRef}>
               <button
+                type="button"
                 onClick={() => setShowNotifications(!showNotifications)}
-                className={`flex flex-col items-center justify-center px-2 py-1 relative text-slate-500 hover:text-slate-800 transition ${
-                  showNotifications ? 'text-indigo-600' : ''
+                aria-label="Notifications"
+                className={`p-2 rounded-lg border border-transparent hover:border-campus-border hover:bg-campus-subtle relative transition-colors ${
+                  showNotifications ? 'bg-campus-subtle border-campus-border text-forest-900' : 'text-slate-600'
                 }`}
               >
-                <Bell className="w-5 h-5" />
-                <span className="hidden sm:inline text-[11px] font-medium">Notifications</span>
+                <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-0.5 right-2 w-4 h-4 bg-red-500 text-white rounded-full text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-forest-900 text-white rounded-full text-[10px] font-bold flex items-center justify-center tabular-nums">
                     {unreadCount}
                   </span>
                 )}
               </button>
 
-              {/* Notification Dropdown */}
               {showNotifications && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-xl border border-slate-200 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                  <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-semibold text-slate-800 text-sm">Notifications</span>
+                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-xs border border-campus-border py-2 z-50 animate-page-enter motion-reduce:animate-none">
+                  <div className="px-4 py-2 border-b border-campus-border flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="font-serif font-semibold text-slate-900 text-sm">Notifications</span>
                       {unreadCount > 0 && (
-                        <span className="text-[10px] bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-bold">
-                          {unreadCount} new
+                        <span className="text-[10px] bg-forest-50 text-forest-900 border border-forest-200 px-1.5 py-0.5 rounded font-semibold tabular-nums">
+                          {unreadCount} unread
                         </span>
                       )}
                     </div>
-                    {unreadCount > 0 && (
-                      <button
-                        onClick={markAllAsRead}
-                        className="text-xs text-indigo-600 hover:text-indigo-800 font-medium"
+                    <div className="flex items-center gap-3">
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={markAllAsRead}
+                          className="text-[11px] text-forest-800 hover:text-forest-950 font-semibold"
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                      <Link
+                        to="/notifications"
+                        className="text-[11px] text-slate-500 hover:text-slate-900 font-medium"
                       >
-                        Mark all as read
-                      </button>
-                    )}
+                        View all
+                      </Link>
+                    </div>
                   </div>
 
-                  <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                  <div className="max-h-80 overflow-y-auto divide-y divide-campus-border">
                     {notifications.length === 0 ? (
                       <div className="p-6 text-center text-slate-400 text-xs">
                         No notifications yet
@@ -301,19 +328,23 @@ export default function Navbar() {
                         <div
                           key={notif.id}
                           onClick={() => markSingleAsRead(notif.id)}
-                          className={`p-3 text-xs flex gap-2.5 items-start cursor-pointer hover:bg-slate-50 transition ${
-                            !notif.is_read ? 'bg-indigo-50/40' : ''
+                          className={`p-3 text-xs flex gap-2.5 items-start cursor-pointer hover:bg-campus-subtle/60 transition-colors ${
+                            !notif.is_read ? 'bg-forest-50/50' : ''
                           }`}
                         >
-                          <div className={`mt-0.5 w-2 h-2 rounded-full flex-shrink-0 ${!notif.is_read ? 'bg-indigo-600' : 'bg-transparent'}`} />
-                          <div className="flex-1">
+                          <div
+                            className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${
+                              !notif.is_read ? 'bg-forest-800' : 'bg-transparent'
+                            }`}
+                          />
+                          <div className="flex-1 min-w-0">
                             <p className="text-slate-700 leading-relaxed">{notif.message}</p>
                             <span className="text-[10px] text-slate-400 mt-1 block">
                               {new Date(notif.created_at).toLocaleDateString(undefined, {
                                 month: 'short',
                                 day: 'numeric',
                                 hour: '2-digit',
-                                minute: '2-digit'
+                                minute: '2-digit',
                               })}
                             </span>
                           </div>
@@ -325,35 +356,43 @@ export default function Navbar() {
               )}
             </div>
 
-            {/* User Avatar with Dropdown */}
+            {/* Profile Dropdown */}
             <div className="relative" ref={profileRef}>
               <button
+                type="button"
                 onClick={() => setShowProfileMenu(!showProfileMenu)}
-                className="flex items-center gap-1.5 p-1 rounded-full hover:bg-slate-100 transition"
+                aria-label="Account menu"
+                className="flex items-center gap-1.5 p-1 rounded-full border border-campus-border hover:border-slate-300 transition-colors"
               >
                 <img
                   src={getAvatarUrl(user)}
                   alt={user.name}
-                  className="w-8 h-8 rounded-full border border-indigo-200 bg-indigo-50 object-cover"
+                  className="w-7 h-7 rounded-full object-cover bg-campus-subtle"
                 />
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
+                <ChevronDown className="w-3.5 h-3.5 text-slate-500 hidden sm:block pr-0.5" />
               </button>
 
-              {/* Profile Dropdown */}
               {showProfileMenu && (
-                <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-xl border border-slate-200 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                  <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-3">
+                <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-xs border border-campus-border py-2 z-50 animate-page-enter motion-reduce:animate-none">
+                  <div className="px-4 py-3 border-b border-campus-border flex items-center gap-3">
                     <img
                       src={getAvatarUrl(user)}
                       alt={user.name}
-                      className="w-10 h-10 rounded-full border border-indigo-200 bg-indigo-50"
+                      className="w-10 h-10 rounded-full border border-campus-border object-cover bg-campus-subtle"
                     />
                     <div className="overflow-hidden">
-                      <p className="font-bold text-slate-900 text-sm truncate">{user.name}</p>
+                      <p className="font-serif font-semibold text-slate-900 text-sm truncate">{user.name}</p>
                       <p className="text-[11px] text-slate-500 truncate">{user.headline || user.email}</p>
-                      <span className="inline-block mt-1 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">
-                        {user.role}
-                      </span>
+                      <div className="flex items-center gap-1.5 mt-1">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-forest-50 text-forest-900 border border-forest-200">
+                          {user.role}
+                        </span>
+                        {user.email?.endsWith('@demo.com') && (
+                          <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                            Demo
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -362,18 +401,16 @@ export default function Navbar() {
                       <>
                         <Link
                           to="/profile"
-                          onClick={() => setShowProfileMenu(false)}
-                          className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 transition"
+                          className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle transition-colors"
                         >
-                          <User className="w-4 h-4 text-slate-400" />
-                          <span>View Profile</span>
+                          <User className="w-3.5 h-3.5 text-slate-500" />
+                          <span>Academic Profile</span>
                         </Link>
                         <Link
                           to="/saved"
-                          onClick={() => setShowProfileMenu(false)}
-                          className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 transition"
+                          className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle transition-colors"
                         >
-                          <Bookmark className="w-4 h-4 text-slate-400" />
+                          <Bookmark className="w-3.5 h-3.5 text-slate-500" />
                           <span>Saved Scholarships</span>
                         </Link>
                       </>
@@ -382,25 +419,33 @@ export default function Navbar() {
                     {isMentor && (
                       <Link
                         to="/mentor-dashboard"
-                        onClick={() => setShowProfileMenu(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 transition"
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle transition-colors"
                       >
-                        <Layers className="w-4 h-4 text-slate-400" />
-                        <span>Mentor Dashboard</span>
+                        <Layers className="w-3.5 h-3.5 text-slate-500" />
+                        <span>Mentor Portal</span>
                       </Link>
                     )}
+
+                    <Link
+                      to="/notifications"
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle transition-colors"
+                    >
+                      <Bell className="w-3.5 h-3.5 text-slate-500" />
+                      <span>All Notifications</span>
+                    </Link>
                   </div>
 
-                  <div className="border-t border-slate-100 pt-1">
+                  <div className="border-t border-campus-border pt-1">
                     <button
+                      type="button"
                       onClick={() => {
                         setShowProfileMenu(false);
                         logout();
                         navigate('/login');
                       }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-red-600 hover:bg-red-50 transition"
+                      className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 transition-colors"
                     >
-                      <LogOut className="w-4 h-4" />
+                      <LogOut className="w-3.5 h-3.5" />
                       <span>Sign Out</span>
                     </button>
                   </div>
@@ -408,30 +453,107 @@ export default function Navbar() {
               )}
             </div>
 
-            {/* Subtle Demo Mode pill badge */}
-            <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
-              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-              Demo Mode
+            {/* Subtle Demo Mode badge */}
+            <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
+              <FlaskConical className="w-3 h-3" />
+              <span>Demo Environment</span>
             </div>
+
+            {/* Mobile Hamburger Button */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="Toggle navigation menu"
+              className="md:hidden p-2 rounded-lg border border-campus-border text-slate-700 hover:bg-campus-subtle"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
         ) : (
-          /* Logged out state */
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <Link
+              to="/scholarships"
+              className="hidden sm:inline-block text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1.5"
+            >
+              Scholarships
+            </Link>
+            <Link
+              to="/mentors"
+              className="hidden sm:inline-block text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1.5"
+            >
+              Mentors
+            </Link>
             <Link
               to="/login"
-              className="text-xs font-semibold text-slate-700 hover:text-indigo-600 px-3 py-1.5 rounded-lg transition"
+              className="text-xs font-semibold text-slate-700 hover:text-forest-900 px-3 py-1.5 rounded-lg border border-campus-border bg-white transition-colors"
             >
               Sign In
             </Link>
             <Link
               to="/signup"
-              className="text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-4 py-1.5 rounded-lg shadow-sm shadow-indigo-200 transition"
+              className="text-xs font-semibold text-white bg-forest-900 hover:bg-forest-950 px-3.5 py-1.5 rounded-lg transition-colors"
             >
-              Join Free
+              Get Started
             </Link>
           </div>
         )}
       </div>
+
+      {/* Mobile Navigation Drawer */}
+      {user && mobileMenuOpen && (
+        <div className="md:hidden bg-white border-b border-campus-border px-4 py-3 space-y-3 shadow-xs">
+          <form onSubmit={handleSearchSubmit} className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search scholarships..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-3 py-2 bg-campus-subtle text-xs text-slate-800 rounded-lg border border-campus-border focus:border-forest-800 focus:outline-none"
+            />
+          </form>
+
+          <div className="grid grid-cols-2 gap-1.5 text-xs font-medium">
+            <Link to={isStudent ? '/dashboard' : '/mentor-dashboard'} className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+              Home Feed
+            </Link>
+            <Link to="/scholarships" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+              Scholarships
+            </Link>
+            <Link to="/mentors" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+              Mentors
+            </Link>
+            <Link to="/live-sessions" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+              Live Calls
+            </Link>
+            {isStudent ? (
+              <>
+                <Link to="/connections" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+                  Connections
+                </Link>
+                <Link to="/bookings" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+                  Service Bookings
+                </Link>
+                <Link to="/post-request" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+                  Post Request
+                </Link>
+                <Link to="/my-requests" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+                  My Requests
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link to="/browse-requests" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+                  Browse Requests
+                </Link>
+                <Link to="/my-applications" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+                  My Proposals
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </header>
   );
 }

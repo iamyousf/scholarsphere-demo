@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
 import Layout from './components/Layout';
 
 import LandingPage from './pages/LandingPage';
@@ -30,9 +31,9 @@ const ProtectedRoute = ({ children, allowedRole = null }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f4f2ee]">
-        <div className="text-center space-y-2">
-          <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+      <div className="min-h-screen flex items-center justify-center bg-campus-canvas">
+        <div className="text-center space-y-2.5">
+          <div className="w-7 h-7 border-2 border-forest-900 border-t-transparent rounded-full animate-spin motion-reduce:animate-none mx-auto"></div>
           <p className="text-xs text-slate-500 font-medium">Loading ScholarSphere...</p>
         </div>
       </div>
@@ -62,9 +63,10 @@ const PublicOnlyRoute = ({ children }) => {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
+    <ToastProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
           {/* Public Landing & Auth */}
           <Route path="/" element={<LandingPage />} />
           <Route
@@ -247,8 +249,9 @@ export default function App() {
 
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ToastProvider>
   );
 }

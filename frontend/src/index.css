@@ -4,13 +4,26 @@
 
 @layer base {
   body {
-    background-color: #f4f2ee;
-    color: #1e293b;
+    background-color: #FAF9F6;
+    color: #111827;
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.015em;
   }
 }
 
-/* Custom scrollbar for clean LinkedIn look */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Subtle custom scrollbar matching Warm Campus Commons */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -19,9 +32,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #D6D3C9;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #A8A29E;
 }

@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, Video, Layers, Sparkles, MapPin, GraduationCap, Edit3 } from 'lucide-react';
+import { Bookmark, Video, Layers, Sparkles, MapPin, GraduationCap, Edit3, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getAvatarUrl } from '../utils/avatar';
+import { DemoBadge } from './ui/Primitives';
 
 export default function LeftProfileCard() {
   const { user, isStudent, isMentor } = useAuth();
@@ -11,162 +12,161 @@ export default function LeftProfileCard() {
 
   const studentProfile = user.student_profile;
   const mentorProfile = user.mentor_profile;
+  const isDemo = user.email?.endsWith('@demo.com') || user.is_demo;
 
   return (
     <div className="space-y-3">
-      {/* Main Profile Card (LinkedIn style) */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden">
-        {/* Cover banner */}
-        <div className="h-16 bg-gradient-to-r from-indigo-500 via-indigo-600 to-purple-600 relative">
-          <div className="absolute inset-0 bg-black/5"></div>
-        </div>
+      <div className="bg-white rounded-xl border border-campus-border shadow-xs overflow-hidden">
+        {/* Solid Deep Forest Accent Banner */}
+        <div className="h-14 bg-forest-900 border-b border-forest-950 relative" />
 
-        {/* Avatar overlapping banner */}
         <div className="px-4 pb-4 pt-0 relative">
-          <div className="-mt-10 mb-2 flex justify-between items-end">
-            <Link to={isStudent ? "/profile" : "/mentor-dashboard"} className="group relative">
+          <div className="-mt-8 mb-2.5 flex justify-between items-end">
+            <Link to={isStudent ? '/profile' : '/mentor-dashboard'} className="group">
               <img
                 src={getAvatarUrl(user)}
                 alt={user.name}
-                className="w-16 h-16 rounded-full border-4 border-white bg-indigo-50 shadow-sm object-cover group-hover:opacity-95 transition"
+                className="w-16 h-16 rounded-full border-4 border-white bg-campus-subtle object-cover"
               />
             </Link>
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
-              {user.role}
-            </span>
+            <div className="flex items-center gap-1">
+              {isDemo && <DemoBadge />}
+              <span className="text-[10px] uppercase font-semibold tracking-wider px-2 py-0.5 rounded-full bg-forest-50 text-forest-900 border border-forest-200">
+                {user.role}
+              </span>
+            </div>
           </div>
 
-          {/* User info */}
           <Link
-            to={isStudent ? "/profile" : "/mentor-dashboard"}
-            className="font-bold text-slate-900 text-sm hover:underline hover:text-indigo-600 transition block leading-snug"
+            to={isStudent ? '/profile' : '/mentor-dashboard'}
+            className="font-serif font-semibold text-slate-900 text-base hover:text-forest-900 hover:underline transition-colors block leading-snug"
           >
             {user.name}
           </Link>
 
-          <p className="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+          <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">
             {user.headline || `${user.role === 'student' ? 'Student' : 'Mentor'} on ScholarSphere`}
           </p>
 
-          <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-1.5">
+          <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-2">
             <MapPin className="w-3 h-3 text-slate-400" />
             <span>{user.country_of_origin}</span>
           </div>
 
-          {/* About */}
-          <div className="mt-3 text-xs text-slate-600 line-clamp-2">
-            {user.student_profile?.bio || user.mentor_profile?.bio || 'No bio provided.'}
+          <div className="mt-2.5 text-xs text-slate-600 line-clamp-2 leading-relaxed">
+            {studentProfile?.bio || mentorProfile?.bio || 'No academic bio provided yet.'}
           </div>
 
           {/* Education */}
-          <div className="mt-3 flex items-start gap-2 text-xs">
-            <GraduationCap className="w-4 h-4 text-slate-400 mt-0.5" />
-            <div>
-              <p className="font-semibold text-slate-800">
+          <div className="mt-3 pt-3 border-t border-campus-border flex items-start gap-2 text-xs">
+            <GraduationCap className="w-4 h-4 text-forest-800 mt-0.5 flex-shrink-0" />
+            <div className="min-w-0">
+              <p className="font-semibold text-slate-800 truncate">
                 {isStudent
-                  ? (user.student_profile?.university || 'University not specified')
-                  : (user.mentor_profile?.current_university || 'University not specified')}
+                  ? studentProfile?.university || 'University not specified'
+                  : mentorProfile?.current_university || 'University not specified'}
               </p>
-              <p className="text-[11px] text-slate-500 capitalize">
+              <p className="text-[11px] text-slate-500 capitalize truncate">
                 {isStudent
-                  ? `${user.student_profile?.field_of_study || 'Field not set'} • ${user.student_profile?.degree_level || 'degree'}`
-                  : user.mentor_profile?.scholarship_they_hold}
+                  ? `${studentProfile?.field_of_study || 'Field not set'} · ${studentProfile?.degree_level || 'degree'}`
+                  : mentorProfile?.scholarship_they_hold}
               </p>
             </div>
           </div>
 
-          {/* Skills */}
-          <div className="mt-3 flex flex-wrap gap-1">
-            {(isStudent ? user.student_profile?.interests : user.mentor_profile?.service_categories)?.slice(0, 4).map((tag, idx) => (
-              <span key={idx} className="text-[10px] font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
-                {tag}
-              </span>
-            ))}
+          {/* Skills / Categories */}
+          <div className="mt-2.5 flex flex-wrap gap-1">
+            {(isStudent ? studentProfile?.interests : mentorProfile?.service_categories)
+              ?.slice(0, 4)
+              .map((tag, idx) => (
+                <span
+                  key={idx}
+                  className="text-[10px] font-medium bg-campus-subtle text-slate-700 border border-campus-border px-2 py-0.5 rounded"
+                >
+                  {tag}
+                </span>
+              ))}
           </div>
 
-          {/* Student Specific Badges */}
           {isStudent && studentProfile && (
-            <div className="mt-3 pt-3 border-t border-slate-100 space-y-1.5 text-xs">
+            <div className="mt-3 pt-3 border-t border-campus-border space-y-1.5 text-xs">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-slate-500 flex items-center gap-1">
-                  <GraduationCap className="w-3.5 h-3.5 text-indigo-500" />
-                  GPA:
-                </span>
-                <span className="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
+                <span className="text-slate-500">Academic GPA</span>
+                <span className="font-bold text-forest-900 bg-forest-50 border border-forest-200 px-2 py-0.5 rounded tabular-nums">
                   {Number(studentProfile.gpa).toFixed(2)} / 4.0
                 </span>
               </div>
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-slate-500">Degree:</span>
-                <span className="font-medium text-slate-700 capitalize">
+                <span className="text-slate-500">Target Degree</span>
+                <span className="font-medium text-slate-800 capitalize">
                   {studentProfile.degree_level}
                 </span>
               </div>
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-slate-500">Target Budget:</span>
-                <span className="font-medium text-slate-700">
-                  {studentProfile.budget_range}
-                </span>
+                <span className="text-slate-500">Funding Goal</span>
+                <span className="font-medium text-slate-800">{studentProfile.budget_range}</span>
               </div>
             </div>
           )}
 
-          {/* Mentor Specific Badges */}
           {isMentor && mentorProfile && (
-            <div className="mt-3 pt-3 border-t border-slate-100 space-y-1.5 text-xs">
+            <div className="mt-3 pt-3 border-t border-campus-border space-y-1.5 text-xs">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-slate-500">Scholarship:</span>
-                <span className="font-semibold text-indigo-700 text-right truncate max-w-[120px]" title={mentorProfile.scholarship_they_hold}>
+                <span className="text-slate-500">Scholarship</span>
+                <span
+                  className="font-semibold text-forest-900 text-right truncate max-w-[130px]"
+                  title={mentorProfile.scholarship_they_hold}
+                >
                   {mentorProfile.scholarship_they_hold}
                 </span>
               </div>
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-slate-500">Rating:</span>
-                <span className="font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">
-                  ★ {Number(mentorProfile.rating).toFixed(1)} ({mentorProfile.total_reviews})
+                <span className="text-slate-500">Mentor Rating</span>
+                <span className="font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded tabular-nums">
+                  {Number(mentorProfile.rating).toFixed(1)} ({mentorProfile.total_reviews})
                 </span>
               </div>
             </div>
           )}
         </div>
 
-        {/* Stats Row (LinkedIn Style) */}
-        <div className="border-t border-slate-100 divide-y divide-slate-100 text-xs">
+        {/* Stats Rows */}
+        <div className="border-t border-campus-border divide-y divide-campus-border text-xs">
           {isStudent ? (
             <>
               <Link
                 to="/saved"
-                className="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 transition group"
+                className="flex items-center justify-between px-4 py-2.5 hover:bg-campus-subtle transition-colors"
               >
-                <div className="flex items-center gap-2 text-slate-600 group-hover:text-indigo-600">
-                  <Bookmark className="w-4 h-4 text-slate-400 group-hover:text-indigo-500" />
-                  <span className="text-[11px] font-medium">Saved Scholarships</span>
-                </div>
-                <span className="font-bold text-slate-800 text-[11px] bg-slate-100 px-1.5 py-0.5 rounded-full">
+                <span className="flex items-center gap-2 text-[11px] font-medium text-slate-700">
+                  <Bookmark className="w-3.5 h-3.5 text-slate-400" />
+                  Saved Scholarships
+                </span>
+                <span className="font-semibold text-slate-900 text-[11px] bg-campus-subtle px-2 py-0.5 rounded-full tabular-nums">
                   {user.stats?.saved_scholarships_count || 0}
                 </span>
               </Link>
               <Link
                 to="/live-sessions"
-                className="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 transition group"
+                className="flex items-center justify-between px-4 py-2.5 hover:bg-campus-subtle transition-colors"
               >
-                <div className="flex items-center gap-2 text-slate-600 group-hover:text-indigo-600">
-                  <Video className="w-4 h-4 text-slate-400 group-hover:text-indigo-500" />
-                  <span className="text-[11px] font-medium">Live Sessions Booked</span>
-                </div>
-                <span className="font-bold text-slate-800 text-[11px] bg-slate-100 px-1.5 py-0.5 rounded-full">
+                <span className="flex items-center gap-2 text-[11px] font-medium text-slate-700">
+                  <Video className="w-3.5 h-3.5 text-slate-400" />
+                  Live Sessions
+                </span>
+                <span className="font-semibold text-slate-900 text-[11px] bg-campus-subtle px-2 py-0.5 rounded-full tabular-nums">
                   {user.stats?.live_sessions_count || 0}
                 </span>
               </Link>
               <Link
                 to="/bookings"
-                className="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 transition group"
+                className="flex items-center justify-between px-4 py-2.5 hover:bg-campus-subtle transition-colors"
               >
-                <div className="flex items-center gap-2 text-slate-600 group-hover:text-indigo-600">
-                  <Layers className="w-4 h-4 text-slate-400 group-hover:text-indigo-500" />
-                  <span className="text-[11px] font-medium">Async Service Bookings</span>
-                </div>
-                <span className="font-bold text-slate-800 text-[11px] bg-slate-100 px-1.5 py-0.5 rounded-full">
+                <span className="flex items-center gap-2 text-[11px] font-medium text-slate-700">
+                  <Layers className="w-3.5 h-3.5 text-slate-400" />
+                  Service Bookings
+                </span>
+                <span className="font-semibold text-slate-900 text-[11px] bg-campus-subtle px-2 py-0.5 rounded-full tabular-nums">
                   {user.stats?.bookings_count || 0}
                 </span>
               </Link>
@@ -175,23 +175,19 @@ export default function LeftProfileCard() {
             <>
               <Link
                 to="/mentor-dashboard"
-                className="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 transition group"
+                className="flex items-center justify-between px-4 py-2.5 hover:bg-campus-subtle transition-colors"
               >
-                <span className="text-[11px] font-medium text-slate-600 group-hover:text-indigo-600">
-                  Mentoring Sessions
-                </span>
-                <span className="font-bold text-slate-800 text-[11px] bg-slate-100 px-1.5 py-0.5 rounded-full">
+                <span className="text-[11px] font-medium text-slate-700">Mentoring Sessions</span>
+                <span className="font-semibold text-slate-900 text-[11px] bg-campus-subtle px-2 py-0.5 rounded-full tabular-nums">
                   {user.stats?.live_sessions_count || 0}
                 </span>
               </Link>
               <Link
                 to="/mentor-dashboard"
-                className="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 transition group"
+                className="flex items-center justify-between px-4 py-2.5 hover:bg-campus-subtle transition-colors"
               >
-                <span className="text-[11px] font-medium text-slate-600 group-hover:text-indigo-600">
-                  Services Offered
-                </span>
-                <span className="font-bold text-slate-800 text-[11px] bg-slate-100 px-1.5 py-0.5 rounded-full">
+                <span className="text-[11px] font-medium text-slate-700">Services Offered</span>
+                <span className="font-semibold text-slate-900 text-[11px] bg-campus-subtle px-2 py-0.5 rounded-full tabular-nums">
                   {user.stats?.services_count || 0}
                 </span>
               </Link>
@@ -199,45 +195,43 @@ export default function LeftProfileCard() {
           )}
         </div>
 
-        {/* Edit profile shortcut */}
-        <div className="p-2 border-t border-slate-100 bg-slate-50/70">
+        <div className="p-2.5 border-t border-campus-border bg-campus-subtle/60">
           <Link
-            to={isStudent ? "/profile" : "/mentor-dashboard"}
-            className="w-full flex items-center justify-center gap-1.5 text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 py-1 rounded transition"
+            to={isStudent ? '/profile' : '/mentor-dashboard'}
+            className="w-full flex items-center justify-center gap-1.5 text-[11px] font-semibold text-forest-900 hover:text-forest-950 py-1 rounded transition-colors"
           >
             <Edit3 className="w-3.5 h-3.5" />
-            <span>Edit Profile & Preferences</span>
+            <span>{isStudent ? 'Edit Academic Profile' : 'Open Mentor Portal'}</span>
           </Link>
         </div>
       </div>
 
-      {/* Quick Navigation Card */}
       {isStudent && (
-        <div className="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3 space-y-2 text-xs">
+        <div className="bg-white rounded-xl border border-campus-border shadow-xs p-3.5 space-y-2 text-xs">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">
-            Quick Discovery
+            Quick Navigation
           </p>
           <div className="space-y-0.5">
             <Link
               to="/dashboard"
-              className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 font-medium transition"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-campus-subtle hover:text-forest-900 font-medium transition-colors"
             >
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-              <span>AI Recommendations</span>
+              <Sparkles className="w-3.5 h-3.5 text-forest-800" />
+              <span>Recommended Matches</span>
             </Link>
             <Link
               to="/scholarships"
-              className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 font-medium transition"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-campus-subtle hover:text-forest-900 font-medium transition-colors"
             >
               <GraduationCap className="w-3.5 h-3.5 text-slate-500" />
-              <span>Browse All Scholarships</span>
+              <span>Scholarship Directory</span>
             </Link>
             <Link
               to="/mentors"
-              className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 font-medium transition"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-campus-subtle hover:text-forest-900 font-medium transition-colors"
             >
-              <Video className="w-3.5 h-3.5 text-slate-500" />
-              <span>Find Mentors & Live Calls</span>
+              <Users className="w-3.5 h-3.5 text-slate-500" />
+              <span>Alumni Mentors</span>
             </Link>
           </div>
         </div>

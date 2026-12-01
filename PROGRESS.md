@@ -38,3 +38,23 @@
 
 ### Next Gate
 - **Stopped after Phase 0** so the user can choose 1 of the 3 design directions (and optionally decide on Mobbin plan upgrade if desired) before starting Phase 1.
+
+---
+
+## Phase 1 — Design System & Core Shell (Completed)
+
+### Changes Implemented
+1. **Design System (`DESIGN.md` & Tokens):**
+   - Created `DESIGN.md` defining **Warm Campus Commons** (`#FAF9F6` stone canvas, `#FFFFFF` crisp surfaces, `#E5E3DC` 1px borders, `#14532D` deep forest green primary, `#111827` charcoal ink, `Source Serif 4` headings + `Plus Jakarta Sans` UI/body, tabular numerals, `prefers-reduced-motion` policy, zero purple/blue gradients, zero `backdrop-blur`, zero UI emojis, zero heavy shadows).
+   - Updated `frontend/index.html`, `frontend/tailwind.config.js`, and `frontend/src/index.css`.
+2. **UI Primitives & Toast Feedback:**
+   - Added `frontend/src/context/ToastContext.jsx` to replace blocking `window.alert()` dialogs.
+   - Added `frontend/src/components/ui/Primitives.jsx` (`Card`, `PageHeader`, `DemoBadge`, `VerifiedFeedbackBadge`, `LoadingState`, `ErrorState`, `EmptyState`).
+   - Wrapped `App.jsx` in `<ToastProvider>`.
+3. **Redesigned Shell, Cards & Modals:**
+   - `Navbar.jsx` (accessible click-toggled dropdowns, Escape/outside-click handling, responsive mobile menu drawer, notification popover, subtle Demo badge).
+   - `Layout.jsx`, `LeftProfileCard.jsx`, `RightSuggestedCard.jsx`, `ScholarshipCard.jsx`, `MentorCard.jsx`.
+   - `ConnectModal.jsx`, `FakeCheckoutModal.jsx`, `JoinCallModal.jsx`, `RecordingPlayerModal.jsx`, `VideoCallRoom.jsx`.
+
+### Verification Results
+- `npm --prefix frontend run build` passed cleanly (`1664 modules`, `0` errors).

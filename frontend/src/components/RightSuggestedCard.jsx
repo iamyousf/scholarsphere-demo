@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, Clock, ArrowRight, Star, Award, ShieldCheck } from 'lucide-react';
+import { Sparkles, Clock, ArrowRight, Star, ShieldCheck } from 'lucide-react';
 import { getAvatarUrl } from '../utils/avatar';
 import api from '../services/api';
 
@@ -17,13 +17,10 @@ export default function RightSuggestedCard() {
           api.get('/scholarships')
         ]);
 
-        // Pick top 3-4 mentors
-        const mentors = (mentorsRes.data || []).slice(0, 3);
-        setTopMentors(mentors);
+        setTopMentors((mentorsRes.data || []).slice(0, 3));
 
-        // Pick 3 closing soon scholarships (< 30 days)
         const closingSoon = (scholarshipsRes.data || [])
-          .filter((s) => s.is_closing_soon || (s.days_remaining > 0 && s.days_remaining <= 35))
+          .filter((s) => s.is_closing_soon || (s.days_remaining >= 0 && s.days_remaining <= 35))
           .slice(0, 3);
         setClosingSoonScholarships(closingSoon);
       } catch (e) {
@@ -38,15 +35,15 @@ export default function RightSuggestedCard() {
 
   return (
     <div className="space-y-3 text-xs">
-      {/* Suggested Mentors Card */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3.5">
-        <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-          <div className="flex items-center gap-1.5 font-bold text-slate-800 text-xs">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Suggested Mentors</span>
+      {/* Suggested Mentors */}
+      <div className="bg-white rounded-xl border border-campus-border shadow-xs p-4">
+        <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-campus-border">
+          <div className="flex items-center gap-1.5 font-serif font-semibold text-slate-900 text-sm">
+            <Sparkles className="w-3.5 h-3.5 text-forest-800" />
+            <span>Featured Mentors</span>
           </div>
-          <Link to="/mentors" className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700">
-            See all
+          <Link to="/mentors" className="text-[11px] font-semibold text-forest-800 hover:text-forest-950">
+            View all
           </Link>
         </div>
 
@@ -59,34 +56,32 @@ export default function RightSuggestedCard() {
                 <img
                   src={getAvatarUrl(mentor)}
                   alt={mentor.name}
-                  className="w-10 h-10 rounded-full border border-slate-200 bg-indigo-50 flex-shrink-0 object-cover"
+                  className="w-10 h-10 rounded-full border border-campus-border bg-campus-subtle flex-shrink-0 object-cover"
                 />
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1">
-                    <Link
-                      to={`/mentors/${mentor.id}`}
-                      className="font-bold text-slate-900 text-xs group-hover:text-indigo-600 group-hover:underline truncate"
-                    >
-                      {mentor.name}
-                    </Link>
-                  </div>
-                  <p className="text-[10px] text-slate-500 truncate" title={mentor.headline}>
+                  <Link
+                    to={`/mentors/${mentor.id}`}
+                    className="font-semibold text-slate-900 text-xs group-hover:text-forest-900 group-hover:underline truncate block"
+                  >
+                    {mentor.name}
+                  </Link>
+                  <p className="text-[10px] text-slate-500 truncate" title={mentor.scholarship_they_hold}>
                     {mentor.scholarship_they_hold}
                   </p>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[10px] font-semibold text-amber-600 flex items-center gap-0.5">
+                    <span className="text-[10px] font-semibold text-amber-700 flex items-center gap-0.5 tabular-nums">
                       <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-500" />
                       {Number(mentor.rating).toFixed(1)}
                     </span>
-                    <span className="text-[10px] text-slate-400">•</span>
+                    <span className="text-[10px] text-slate-300">·</span>
                     <span className="text-[10px] text-slate-600 font-medium truncate">
-                      {mentor.current_university.split(' ')[0]}
+                      {mentor.current_university}
                     </span>
                   </div>
                   <div className="mt-1.5">
                     <Link
                       to={`/mentors/${mentor.id}`}
-                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700 border border-indigo-200 hover:border-indigo-400 bg-indigo-50/50 px-2 py-0.5 rounded-full transition"
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-forest-900 hover:text-forest-950 border border-campus-border hover:border-forest-700/40 bg-campus-subtle px-2 py-0.5 rounded-full transition-colors"
                     >
                       <span>View Profile</span>
                       <ArrowRight className="w-2.5 h-2.5" />
@@ -99,52 +94,56 @@ export default function RightSuggestedCard() {
         )}
       </div>
 
-      {/* Scholarships Closing Soon Card */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3.5">
-        <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-          <div className="flex items-center gap-1.5 font-bold text-slate-800 text-xs">
-            <Clock className="w-3.5 h-3.5 text-amber-500" />
+      {/* Closing Soon */}
+      <div className="bg-white rounded-xl border border-campus-border shadow-xs p-4">
+        <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-campus-border">
+          <div className="flex items-center gap-1.5 font-serif font-semibold text-slate-900 text-sm">
+            <Clock className="w-3.5 h-3.5 text-amber-700" />
             <span>Closing Soon</span>
           </div>
-          <Link to="/scholarships" className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700">
-            Browse
+          <Link to="/scholarships" className="text-[11px] font-semibold text-forest-800 hover:text-forest-950">
+            Directory
           </Link>
         </div>
 
-        <div className="space-y-2.5">
-          {closingSoonScholarships.map((s) => (
-            <Link
-              key={s.id}
-              to={`/scholarships/${s.id}`}
-              className="block p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 transition group"
-            >
-              <div className="flex items-center justify-between gap-1 mb-1">
-                <span className="text-[10px] font-semibold text-red-600 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded-full">
-                  {s.days_remaining}d left
-                </span>
-                <span className="text-[10px] text-slate-500 font-medium">{s.country}</span>
-              </div>
-              <p className="font-semibold text-slate-800 text-[11px] group-hover:text-indigo-600 transition line-clamp-1">
-                {s.title}
-              </p>
-              <p className="text-[10px] text-slate-400 line-clamp-1 mt-0.5">{s.amount_description}</p>
-            </Link>
-          ))}
-        </div>
+        {closingSoonScholarships.length === 0 ? (
+          <p className="text-[11px] text-slate-500 py-2">No immediate deadlines in the next 35 days.</p>
+        ) : (
+          <div className="space-y-2">
+            {closingSoonScholarships.map((s) => (
+              <Link
+                key={s.id}
+                to={`/scholarships/${s.id}`}
+                className="block p-2.5 rounded-lg hover:bg-campus-subtle border border-transparent hover:border-campus-border transition-colors group"
+              >
+                <div className="flex items-center justify-between gap-1 mb-1">
+                  <span className="text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full tabular-nums">
+                    {s.days_remaining}d left
+                  </span>
+                  <span className="text-[10px] text-slate-500 font-medium">{s.country}</span>
+                </div>
+                <p className="font-semibold text-slate-900 text-[11px] group-hover:text-forest-900 transition-colors line-clamp-1">
+                  {s.title}
+                </p>
+                <p className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">{s.amount_description}</p>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Platform Trust & Policy Footer Banner */}
-      <div className="bg-slate-100/80 rounded-xl p-3 border border-slate-200 text-[11px] text-slate-500 space-y-1.5">
-        <div className="flex items-center gap-1.5 text-slate-700 font-semibold text-[11px]">
-          <ShieldCheck className="w-4 h-4 text-emerald-600" />
-          <span>Verified Alumni Marketplace</span>
+      {/* Marketplace Trust Notice */}
+      <div className="bg-campus-subtle rounded-xl p-3.5 border border-campus-border text-[11px] text-slate-600 space-y-1.5">
+        <div className="flex items-center gap-1.5 text-slate-900 font-semibold text-xs">
+          <ShieldCheck className="w-4 h-4 text-forest-800" />
+          <span>Academic Marketplace Policy</span>
         </div>
-        <p className="text-[10px] leading-relaxed text-slate-500">
-          First 1:1 strategy call is 100% free with any new mentor. All payments in demo mode are mock transactions.
+        <p className="text-[11px] leading-relaxed text-slate-600">
+          Your first 1:1 strategy call with any mentor is 100% free. Checkout steps run in Demo Mode without real charges.
         </p>
-        <div className="text-[9px] text-slate-400 pt-1 border-t border-slate-200 flex justify-between">
-          <span>ScholarSphere © 2026</span>
-          <span className="font-semibold text-indigo-600">Final Year Project Demo</span>
+        <div className="text-[10px] text-slate-500 pt-1.5 border-t border-campus-border flex justify-between">
+          <span>ScholarSphere</span>
+          <span className="font-semibold text-forest-900">Academic FYP Demo</span>
         </div>
       </div>
     </div>
