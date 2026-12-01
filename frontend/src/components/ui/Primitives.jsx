@@ -47,7 +47,7 @@ export function VerifiedFeedbackBadge({ verified, count = 0, rating = 0, compact
     if (compact) return null;
     return (
       <span
-        title="Requires 5+ completed-session student reviews with a 4.3+ average rating"
+        title="Verified based on completed session reviews; does not prove university enrollment."
         className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border border-campus-border bg-campus-subtle text-slate-600"
       >
         <ShieldCheck className="w-3 h-3 text-slate-400" />
@@ -58,7 +58,7 @@ export function VerifiedFeedbackBadge({ verified, count = 0, rating = 0, compact
 
   return (
     <span
-      title={`Feedback Verified: ${count} non-demo student reviews averaging ${Number(rating).toFixed(1)}/5.0`}
+      title={`Verified based on completed session reviews; does not prove university enrollment. (${count} non-demo reviews · ${Number(rating).toFixed(1)}/5.0 avg)`}
       className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-forest-200 bg-forest-50 text-forest-900"
     >
       <ShieldCheck className="w-3 h-3 text-forest-700" />

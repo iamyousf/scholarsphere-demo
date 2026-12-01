@@ -82,7 +82,8 @@ export const AuthProvider = ({ children }) => {
         updateStudentProfile,
         isAuthenticated: !!user,
         isStudent: user?.role === 'student',
-        isMentor: user?.role === 'mentor'
+        isMentor: user?.role === 'mentor',
+        isAdmin: user?.role === 'admin'
       }}
     >
       {children}

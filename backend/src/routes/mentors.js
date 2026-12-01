@@ -5,18 +5,30 @@ const { authenticate, requireRole, JWT_SECRET } = require('../middleware/auth');
 
 const router = express.Router();
 
-function computeFeedbackStats(reviews = []) {
+function parseJsonSafe(raw, fallback = []) {
+  if (!raw) return fallback;
+  if (typeof raw !== 'string') return raw;
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function computeFeedbackStats(reviews = [], upheldComplaintsCount = 0) {
   const nonDemo = reviews.filter((r) => r.is_demo === false);
   const nonDemoCount = nonDemo.length;
   const nonDemoAvg =
     nonDemoCount > 0
       ? Number((nonDemo.reduce((sum, r) => sum + r.rating, 0) / nonDemoCount).toFixed(2))
       : 0;
-  const feedbackVerified = nonDemoCount >= 5 && nonDemoAvg >= 4.3;
+  const feedbackVerified =
+    nonDemoCount >= 5 && nonDemoAvg >= 4.3 && upheldComplaintsCount === 0;
 
   return {
     non_demo_reviews_count: nonDemoCount,
     non_demo_average_rating: nonDemoAvg,
+    upheld_complaints_count: upheldComplaintsCount,
     feedback_verified: feedbackVerified,
   };
 }
@@ -34,7 +46,6 @@ function getOptionalStudentId(req) {
 }
 
 // GET /api/mentors
-// Optional query params: category, country, field_of_study, search
 router.get('/', async (req, res) => {
   try {
     const { category, country, field_of_study, search } = req.query;
@@ -46,34 +57,18 @@ router.get('/', async (req, res) => {
 
     const mentorProfileWhere = {};
 
-    if (country && country !== 'All') {
-      mentorProfileWhere.country = country;
-    }
-    if (field_of_study && field_of_study !== 'All') {
-      mentorProfileWhere.field_of_study = field_of_study;
-    }
+    if (country && country !== 'All') mentorProfileWhere.country = country;
+    if (field_of_study && field_of_study !== 'All') mentorProfileWhere.field_of_study = field_of_study;
     if (category && category !== 'All') {
-      mentorProfileWhere.services = {
-        some: {
-          category: category,
-        },
-      };
+      mentorProfileWhere.services = { some: { category } };
     }
 
     if (search) {
       where.OR = [
-        { name: { contains: search } },
-        { headline: { contains: search } },
-        {
-          mentor_profile: {
-            current_university: { contains: search },
-          },
-        },
-        {
-          mentor_profile: {
-            scholarship_they_hold: { contains: search },
-          },
-        },
+        { name: { contains: search, mode: 'insensitive' } },
+        { headline: { contains: search, mode: 'insensitive' } },
+        { mentor_profile: { current_university: { contains: search, mode: 'insensitive' } } },
+        { mentor_profile: { scholarship_they_hold: { contains: search, mode: 'insensitive' } } },
       ];
     }
 
@@ -90,16 +85,13 @@ router.get('/', async (req, res) => {
         mentor_profile: {
           include: {
             services: true,
-            reviews: {
-              select: {
-                rating: true,
-                is_demo: true,
-              },
-            },
-            _count: {
-              select: { reviews: true },
-            },
+            reviews: { select: { rating: true, is_demo: true } },
+            _count: { select: { reviews: true } },
           },
+        },
+        mentor_queries: {
+          where: { status: 'upheld' },
+          select: { id: true },
         },
       },
       orderBy: [
@@ -131,7 +123,7 @@ router.get('/', async (req, res) => {
       const serviceCategories = [...new Set(p.services.map((s) => s.category))];
       const hasHadSession = studentId ? (pastSessionsMap.get(m.id) || 0) > 0 : false;
       const firstSessionFree = studentId ? !hasHadSession : true;
-      const feedbackStats = computeFeedbackStats(p.reviews);
+      const feedbackStats = computeFeedbackStats(p.reviews, m.mentor_queries.length);
 
       return {
         id: m.id,
@@ -172,18 +164,17 @@ router.get('/:id', async (req, res) => {
     const id = parseInt(req.params.id);
 
     const mentor = await prisma.user.findFirst({
-      where: {
-        id,
-        role: 'mentor',
-      },
+      where: { id, role: 'mentor' },
       include: {
         mentor_profile: {
           include: {
             services: true,
-            reviews: {
-              orderBy: { created_at: 'desc' },
-            },
+            reviews: { orderBy: { created_at: 'desc' } },
           },
+        },
+        mentor_queries: {
+          where: { status: 'upheld' },
+          select: { id: true },
         },
       },
     });
@@ -192,29 +183,44 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Mentor not found.' });
     }
 
-    const feedbackStats = computeFeedbackStats(mentor.mentor_profile.reviews);
+    const p = mentor.mentor_profile;
+    const feedbackStats = computeFeedbackStats(p.reviews, mentor.mentor_queries.length);
     const studentId = getOptionalStudentId(req);
 
-    let canLeaveReview = false;
-    let hasReviewed = false;
+    let eligibleSessions = [];
+    let hasReviewedAny = false;
 
     if (studentId) {
-      const completedSession = await prisma.liveSession.findFirst({
+      const completedSessions = await prisma.liveSession.findMany({
         where: {
           mentor_id: id,
           student_id: studentId,
           status: 'completed',
         },
+        include: { review: { select: { id: true } } },
+        orderBy: { scheduled_datetime: 'desc' },
       });
-      const existingReview = await prisma.review.findFirst({
-        where: {
-          mentor_id: mentor.mentor_profile.id,
-          student_id: studentId,
-        },
-      });
-      hasReviewed = !!existingReview;
-      canLeaveReview = !!completedSession && !hasReviewed;
+
+      eligibleSessions = completedSessions
+        .filter((s) => !s.review)
+        .map((s) => ({
+          id: s.id,
+          title: s.title,
+          scheduled_datetime: s.scheduled_datetime,
+        }));
+
+      hasReviewedAny = completedSessions.some((s) => !!s.review);
     }
+
+    const [connectionsCount, completedSessionsCount, mentorPosts] = await Promise.all([
+      prisma.connection.count({ where: { mentor_id: id, status: 'accepted' } }),
+      prisma.liveSession.count({ where: { mentor_id: id, status: 'completed' } }),
+      prisma.post.findMany({
+        where: { user_id: id },
+        orderBy: { created_at: 'desc' },
+        take: 10,
+      }),
+    ]);
 
     res.json({
       id: mentor.id,
@@ -223,23 +229,36 @@ router.get('/:id', async (req, res) => {
       is_demo: mentor.email.endsWith('@demo.com'),
       avatar_seed: mentor.avatar_seed,
       avatar_url: mentor.avatar_url,
+      cover_image_url: p.cover_image_url || '/campuses/general.jpg',
       headline: mentor.headline,
       country_of_origin: mentor.country_of_origin,
-      current_university: mentor.mentor_profile.current_university,
-      field_of_study: mentor.mentor_profile.field_of_study,
-      degree_level: mentor.mentor_profile.degree_level,
-      country: mentor.mentor_profile.country,
-      scholarship_they_hold: mentor.mentor_profile.scholarship_they_hold,
-      years_experience_mentoring: mentor.mentor_profile.years_experience_mentoring,
-      bio: mentor.mentor_profile.bio,
-      rating: mentor.mentor_profile.rating,
-      total_reviews: mentor.mentor_profile.total_reviews,
-      response_time_hours: mentor.mentor_profile.response_time_hours,
-      service_categories: [...new Set(mentor.mentor_profile.services.map((s) => s.category))],
-      services: mentor.mentor_profile.services,
-      reviews: mentor.mentor_profile.reviews,
-      can_leave_review: canLeaveReview,
-      has_reviewed: hasReviewed,
+      current_university: p.current_university,
+      field_of_study: p.field_of_study,
+      degree_level: p.degree_level,
+      country: p.country,
+      scholarship_they_hold: p.scholarship_they_hold,
+      years_experience_mentoring: p.years_experience_mentoring,
+      bio: p.bio,
+      rating: p.rating,
+      total_reviews: p.total_reviews,
+      response_time_hours: p.response_time_hours,
+      education: parseJsonSafe(p.education_json, []),
+      experience: parseJsonSafe(p.experience_json, []),
+      skills: parseJsonSafe(p.skills_json, []),
+      languages: parseJsonSafe(p.languages_json, []),
+      achievements: parseJsonSafe(p.achievements_json, []),
+      service_categories: [...new Set(p.services.map((s) => s.category))],
+      services: p.services,
+      reviews: p.reviews,
+      posts: mentorPosts,
+      stats: {
+        connections_count: connectionsCount,
+        completed_sessions_count: completedSessionsCount,
+        posts_count: mentorPosts.length,
+      },
+      eligible_sessions: eligibleSessions,
+      can_leave_review: eligibleSessions.length > 0,
+      has_reviewed: hasReviewedAny,
       ...feedbackStats,
     });
   } catch (error) {
@@ -248,15 +267,16 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// POST /api/mentors/:id/reviews (student with completed live session only)
+// POST /api/mentors/:id/reviews (1 review per completed LiveSession)
 router.post('/:id/reviews', authenticate, requireRole('student'), async (req, res) => {
   try {
     const mentorId = parseInt(req.params.id);
     const parsedRating = parseInt(req.body.rating);
     const comment = (req.body.comment || '').trim();
+    const requestedSessionId = req.body.session_id ? parseInt(req.body.session_id) : null;
 
     if (!parsedRating || parsedRating < 1 || parsedRating > 5) {
-      return res.status(400).json({ error: 'Rating must be an integer between 1 and 5.' });
+      return res.status(400).json({ error: 'Rating must be between 1 and 5.' });
     }
     if (comment.length < 8) {
       return res.status(400).json({ error: 'Please write at least 8 characters of feedback.' });
@@ -264,44 +284,46 @@ router.post('/:id/reviews', authenticate, requireRole('student'), async (req, re
 
     const mentor = await prisma.user.findFirst({
       where: { id: mentorId, role: 'mentor' },
-      include: { mentor_profile: true },
+      include: {
+        mentor_profile: true,
+        mentor_queries: { where: { status: 'upheld' }, select: { id: true } },
+      },
     });
 
     if (!mentor || !mentor.mentor_profile) {
       return res.status(404).json({ error: 'Mentor not found.' });
     }
 
-    // Enforce completed-session restriction
-    const completedSession = await prisma.liveSession.findFirst({
+    // Find an unreviewed completed session
+    const completedSessions = await prisma.liveSession.findMany({
       where: {
         mentor_id: mentorId,
         student_id: req.user.id,
         status: 'completed',
+        ...(requestedSessionId ? { id: requestedSessionId } : {}),
       },
+      include: { review: true },
+      orderBy: { scheduled_datetime: 'desc' },
     });
 
-    if (!completedSession) {
+    if (completedSessions.length === 0) {
       return res.status(403).json({
         error: 'Only students who have completed a live mentorship session with this mentor can leave a review.',
       });
     }
 
-    // Prevent duplicate review by the same student
-    const existing = await prisma.review.findFirst({
-      where: {
-        mentor_id: mentor.mentor_profile.id,
-        student_id: req.user.id,
-      },
-    });
-
-    if (existing) {
-      return res.status(400).json({ error: 'You have already submitted a review for this mentor.' });
+    const targetSession = completedSessions.find((s) => !s.review);
+    if (!targetSession) {
+      return res.status(400).json({
+        error: 'A review has already been submitted for your completed session(s) with this mentor.',
+      });
     }
 
     const review = await prisma.review.create({
       data: {
         mentor_id: mentor.mentor_profile.id,
         student_id: req.user.id,
+        session_id: targetSession.id,
         student_name: req.user.name,
         student_avatar_url: req.user.avatar_url || null,
         rating: parsedRating,
@@ -333,7 +355,7 @@ router.post('/:id/reviews', authenticate, requireRole('student'), async (req, re
       data: {
         user_id: mentorId,
         type: 'new_review',
-        message: `${req.user.name} left a ${parsedRating}-star verified session review on your profile.`,
+        message: `${req.user.name} left a ${parsedRating}-star review for "${targetSession.title}".`,
       },
     });
 
@@ -342,7 +364,7 @@ router.post('/:id/reviews', authenticate, requireRole('student'), async (req, re
       review,
       rating: avgRating,
       total_reviews: totalReviews,
-      ...computeFeedbackStats(allReviews),
+      ...computeFeedbackStats(allReviews, mentor.mentor_queries.length),
     });
   } catch (error) {
     console.error('Submit review error:', error);

@@ -12,7 +12,12 @@ import {
   Layers,
   MessageSquare,
   UserPlus,
-  Send
+  Send,
+  Briefcase,
+  Award,
+  Languages,
+  ShieldAlert,
+  MessageSquarePlus
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -58,6 +63,7 @@ export default function MentorProfilePage() {
   // Review submission state (Phase 4)
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
+  const [selectedSessionId, setSelectedSessionId] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
 
   const [checkoutModal, setCheckoutModal] = useState({
@@ -75,6 +81,14 @@ export default function MentorProfilePage() {
     try {
       const res = await api.get(`/mentors/${id}`);
       setMentor(res.data);
+      if (res.data?.eligible_sessions?.length > 0) {
+        setSelectedSessionId(String(res.data.eligible_sessions[0].id));
+      } else {
+        setSelectedSessionId('');
+      }
+      if (res.data?.eligible_sessions?.length > 0) {
+        setSelectedSessionId(String(res.data.eligible_sessions[0].id));
+      }
 
       if (isStudent) {
         const [eligRes, connRes] = await Promise.all([
@@ -211,6 +225,7 @@ export default function MentorProfilePage() {
       await api.post(`/mentors/${id}/reviews`, {
         rating: reviewRating,
         comment: reviewComment.trim(),
+        ...(selectedSessionId ? { session_id: parseInt(selectedSessionId, 10) } : {}),
       });
       toast.success('Thank you! Your verified review has been published.');
       setReviewComment('');
@@ -239,7 +254,15 @@ export default function MentorProfilePage() {
     <div className="space-y-4">
       {/* 1. Academic Profile Hero */}
       <div className="bg-white rounded-xl border border-campus-border shadow-xs overflow-hidden">
-        <div className="h-28 sm:h-36 bg-forest-900 border-b border-forest-950" />
+        <div className="h-28 sm:h-36 bg-forest-900 border-b border-forest-950 overflow-hidden">
+          {mentor.cover_image_url && (
+            <img
+              src={mentor.cover_image_url}
+              alt={`${mentor.name} university backdrop`}
+              className="w-full h-full object-cover opacity-90"
+            />
+          )}
+        </div>
 
         <div className="px-5 sm:px-6 pb-6 pt-0 relative">
           <div className="-mt-14 sm:-mt-16 mb-3 flex flex-wrap items-end justify-between gap-3">
@@ -250,6 +273,14 @@ export default function MentorProfilePage() {
             />
 
             <div className="flex items-center gap-2 flex-wrap">
+              <div className="bg-campus-subtle border border-campus-border px-3 py-1.5 rounded-lg text-right tabular-nums">
+                <span className="font-bold text-slate-900 text-xs">{mentor.stats?.connections_count || 0}</span>
+                <p className="text-[10px] text-slate-500">Connections</p>
+              </div>
+              <div className="bg-campus-subtle border border-campus-border px-3 py-1.5 rounded-lg text-right tabular-nums">
+                <span className="font-bold text-slate-900 text-xs">{mentor.stats?.completed_sessions_count || 0}</span>
+                <p className="text-[10px] text-slate-500">Calls done</p>
+              </div>
               <div className="bg-campus-subtle border border-campus-border px-3 py-1.5 rounded-lg text-right tabular-nums">
                 <div className="flex items-center gap-1 font-bold text-slate-900 text-xs justify-end">
                   <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />

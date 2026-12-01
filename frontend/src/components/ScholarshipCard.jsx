@@ -9,12 +9,18 @@ import {
   DollarSign,
   Clock,
   ArrowRight,
-  ExternalLink
+  ExternalLink,
+  Scale
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
-export default function ScholarshipCard({ scholarship, onSaveToggle }) {
+export default function ScholarshipCard({
+  scholarship,
+  onSaveToggle,
+  isCompared = false,
+  onCompareToggle = null,
+}) {
   const { isStudent } = useAuth();
   const [isSaved, setIsSaved] = useState(scholarship.is_saved || false);
   const [saving, setSaving] = useState(false);
@@ -55,12 +61,17 @@ export default function ScholarshipCard({ scholarship, onSaveToggle }) {
   return (
     <article className="bg-white rounded-xl border border-campus-border shadow-xs hover:border-slate-300 transition-colors overflow-hidden group">
       {scholarship.image_url && (
-        <div className="h-36 bg-campus-subtle overflow-hidden border-b border-campus-border">
+        <div className="h-36 bg-campus-subtle overflow-hidden border-b border-campus-border relative">
           <img
             src={scholarship.image_url}
             alt={`${scholarship.title} campus`}
             className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200 motion-reduce:transform-none"
           />
+          {scholarship.banner_credit && (
+            <span className="absolute bottom-1.5 right-2 text-[10px] bg-white/95 text-slate-700 border border-campus-border px-2 py-0.5 rounded">
+              {scholarship.banner_credit}
+            </span>
+          )}
         </div>
       )}
 
@@ -105,24 +116,52 @@ export default function ScholarshipCard({ scholarship, onSaveToggle }) {
                 Open Now
               </span>
             ) : null}
+
+            {scholarship.intake && (
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-campus-subtle text-slate-700 border border-campus-border">
+                {scholarship.intake} Intake
+              </span>
+            )}
           </div>
 
-          {isStudent && (
-            <button
-              type="button"
-              onClick={handleToggleSave}
-              disabled={saving}
-              aria-label={isSaved ? 'Remove from saved' : 'Save scholarship'}
-              title={isSaved ? 'Remove from saved' : 'Save scholarship'}
-              className={`p-1.5 rounded-lg border transition-colors ${
-                isSaved
-                  ? 'bg-forest-50 text-forest-900 border-forest-200'
-                  : 'text-slate-400 border-campus-border hover:border-slate-300 hover:text-slate-700'
-              }`}
-            >
-              <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-forest-800 text-forest-800' : ''}`} />
-            </button>
-          )}
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            {onCompareToggle && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onCompareToggle(scholarship);
+                }}
+                title={isCompared ? 'Remove from comparison' : 'Compare side-by-side'}
+                className={`px-2 py-1 rounded-lg border text-[10px] font-semibold inline-flex items-center gap-1 transition-colors ${
+                  isCompared
+                    ? 'bg-forest-900 text-white border-forest-900'
+                    : 'bg-white text-slate-600 border-campus-border hover:bg-campus-subtle'
+                }`}
+              >
+                <Scale className="w-3 h-3" />
+                <span>{isCompared ? 'Compared' : 'Compare'}</span>
+              </button>
+            )}
+
+            {isStudent && (
+              <button
+                type="button"
+                onClick={handleToggleSave}
+                disabled={saving}
+                aria-label={isSaved ? 'Remove from saved' : 'Save scholarship'}
+                title={isSaved ? 'Remove from saved' : 'Save scholarship'}
+                className={`p-1.5 rounded-lg border transition-colors ${
+                  isSaved
+                    ? 'bg-forest-50 text-forest-900 border-forest-200'
+                    : 'text-slate-400 border-campus-border hover:border-slate-300 hover:text-slate-700'
+                }`}
+              >
+                <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-forest-800 text-forest-800' : ''}`} />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Title & Provider */}
@@ -177,6 +216,14 @@ export default function ScholarshipCard({ scholarship, onSaveToggle }) {
               </span>
             </div>
           </div>
+          {scholarship.last_checked && (
+            <div className="text-[10px] text-slate-400 pt-1 flex items-center justify-between">
+              <span>Verified: {new Date(scholarship.last_checked).toLocaleDateString()}</span>
+              {scholarship.tracker_status && (
+                <span className="font-semibold text-forest-900">Stage: {scholarship.tracker_status}</span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Footer Tags & Actions */}

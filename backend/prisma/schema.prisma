@@ -12,7 +12,7 @@ model User {
   name              String
   email             String    @unique
   password_hash     String
-  role              String    // "student" | "mentor"
+  role              String    // "student" | "mentor" | "admin"
   avatar_seed       String
   avatar_url        String?   // Local or hosted realistic photographic headshot
   headline          String
@@ -22,15 +22,23 @@ model User {
   student_profile       StudentProfile?
   mentor_profile        MentorProfile?
   bookings              Booking[]
-  student_sessions      LiveSession[]      @relation("StudentSessions")
-  mentor_sessions       LiveSession[]      @relation("MentorSessions")
-  student_connections   Connection[]       @relation("StudentConnections")
-  mentor_connections    Connection[]       @relation("MentorConnections")
+  student_sessions      LiveSession[]                  @relation("StudentSessions")
+  mentor_sessions       LiveSession[]                  @relation("MentorSessions")
+  student_connections   Connection[]                   @relation("StudentConnections")
+  mentor_connections    Connection[]                   @relation("MentorConnections")
   payments              Payment[]
   saved_scholarships    SavedScholarship[]
   notifications         Notification[]
-  service_requests      ServiceRequest[]       @relation("StudentRequests")
-  request_applications  RequestApplication[]   @relation("MentorApplications")
+  service_requests      ServiceRequest[]               @relation("StudentRequests")
+  request_applications  RequestApplication[]           @relation("MentorApplications")
+  posts                 Post[]
+  post_likes            PostLike[]
+  post_comments         PostComment[]
+  reported_queries      Query[]                        @relation("ReportedQueries")
+  mentor_queries        Query[]                        @relation("MentorQueries")
+  doc_progress          StudentScholarshipDocProgress[]
+  sent_messages         DirectMessage[]                @relation("SentMessages")
+  received_messages     DirectMessage[]                @relation("ReceivedMessages")
 }
 
 model Connection {
@@ -61,6 +69,14 @@ model StudentProfile {
   bio                 String
   ielts_toefl_score   String?
   interests           String   // JSON array string
+  cover_image_url     String?
+  education_json      String?
+  experience_json     String?
+  skills_json         String?
+  languages_json      String?
+  achievements_json   String?
+  documents_json      String?
+  goals               String?
 }
 
 model MentorProfile {
@@ -77,29 +93,39 @@ model MentorProfile {
   rating                     Float           @default(5.0)
   total_reviews              Int             @default(0)
   response_time_hours        Int             @default(24)
+  cover_image_url            String?
+  education_json             String?
+  experience_json            String?
+  skills_json                String?
+  languages_json             String?
+  achievements_json          String?
   services                   MentorService[]
   reviews                    Review[]
 }
 
 model Scholarship {
-  id                 Int                @id @default(autoincrement())
+  id                 Int                             @id @default(autoincrement())
   title              String
   provider           String
   country            String
-  field_of_study     String             // Field name or "Any"
-  degree_level       String             // "undergraduate" | "graduate" | "Any"
+  field_of_study     String                          // Field name or "Any"
+  degree_level       String                          // "undergraduate" | "graduate" | "Any"
   min_gpa_required   Float
-  funding_type       String             // "full" | "partial"
+  funding_type       String                          // "full" | "partial"
   amount_description String
   deadline           DateTime
   opens_at           DateTime?
+  intake             String?                         // "Spring" | "Fall" | "Rolling" | "Unknown"
+  last_checked       DateTime?
   description        String
-  official_url       String?            // Official application / program portal URL
-  image_url          String?            // Representative high quality campus photo
-  tags               String             // JSON array string
-  required_documents String             // JSON array string
-  created_at         DateTime           @default(now())
+  official_url       String?                         // Official application / program portal URL
+  image_url          String?                         // Representative high quality campus photo
+  banner_credit      String?                         // Photo source / credit attribution
+  tags               String                          // JSON array string
+  required_documents String                          // JSON array string
+  created_at         DateTime                        @default(now())
   saved_by           SavedScholarship[]
+  document_progress  StudentScholarshipDocProgress[]
 }
 
 model MentorService {
@@ -144,6 +170,7 @@ model LiveSession {
   meeting_note          String?
   created_at            DateTime          @default(now())
   recording             SessionRecording?
+  review                Review?
 }
 
 model SessionRecording {
@@ -174,7 +201,22 @@ model SavedScholarship {
   student        User        @relation(fields: [student_id], references: [id], onDelete: Cascade)
   scholarship_id Int
   scholarship    Scholarship @relation(fields: [scholarship_id], references: [id], onDelete: Cascade)
+  tracker_status String      @default("Saved") // "Saved" | "Preparing" | "Applied" | "Interview" | "Result"
+  tracker_notes  String?
   created_at     DateTime    @default(now())
+  updated_at     DateTime    @default(now()) @updatedAt
+
+  @@unique([student_id, scholarship_id])
+}
+
+model StudentScholarshipDocProgress {
+  id              Int         @id @default(autoincrement())
+  student_id      Int
+  student         User        @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  scholarship_id  Int
+  scholarship     Scholarship @relation(fields: [scholarship_id], references: [id], onDelete: Cascade)
+  checked_indices String      @default("[]")
+  updated_at      DateTime    @default(now()) @updatedAt
 
   @@unique([student_id, scholarship_id])
 }
@@ -184,6 +226,8 @@ model Review {
   mentor_id          Int
   mentor             MentorProfile @relation(fields: [mentor_id], references: [id], onDelete: Cascade)
   student_id         Int?
+  session_id         Int?          @unique
+  live_session       LiveSession?  @relation(fields: [session_id], references: [id], onDelete: SetNull)
   student_name       String
   student_avatar_url String?
   rating             Int
@@ -197,35 +241,104 @@ model Notification {
   id         Int      @id @default(autoincrement())
   user_id    Int
   user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  type       String   // "booking_confirmed" | "session_confirmed" | "session_requested" | "session_reminder" | "new_review" | "connection_requested" | "connection_accepted"
+  type       String
   message    String
   is_read    Boolean  @default(false)
   created_at DateTime @default(now())
 }
 
 model ServiceRequest {
-  id            Int                  @id @default(autoincrement())
-  student_id    Int
-  student       User                 @relation("StudentRequests", fields: [student_id], references: [id], onDelete: Cascade)
-  title         String
-  category      String               // same categories as MentorService
-  description   String
-  budget_min    Float
-  budget_max    Float
-  deadline      DateTime
-  status        String               @default("open") // open | in_progress | completed | closed
-  created_at    DateTime             @default(now())
-  applications  RequestApplication[]
+  id           Int                  @id @default(autoincrement())
+  student_id   Int
+  student      User                 @relation("StudentRequests", fields: [student_id], references: [id], onDelete: Cascade)
+  title        String
+  category     String
+  description  String
+  budget_min   Float
+  budget_max   Float
+  deadline     DateTime
+  status       String               @default("open") // open | in_progress | completed | closed
+  created_at   DateTime             @default(now())
+  applications RequestApplication[]
 }
 
 model RequestApplication {
-  id              Int            @id @default(autoincrement())
-  request_id      Int
-  request         ServiceRequest @relation(fields: [request_id], references: [id], onDelete: Cascade)
-  mentor_id       Int
-  mentor          User           @relation("MentorApplications", fields: [mentor_id], references: [id], onDelete: Cascade)
-  proposed_price  Float
-  message         String
-  status          String         @default("pending") // pending | accepted | rejected
-  created_at      DateTime       @default(now())
+  id             Int            @id @default(autoincrement())
+  request_id     Int
+  request        ServiceRequest @relation(fields: [request_id], references: [id], onDelete: Cascade)
+  mentor_id      Int
+  mentor         User           @relation("MentorApplications", fields: [mentor_id], references: [id], onDelete: Cascade)
+  proposed_price Float
+  message        String
+  status         String         @default("pending") // pending | accepted | rejected
+  created_at     DateTime       @default(now())
+}
+
+model Post {
+  id          Int           @id @default(autoincrement())
+  user_id     Int
+  user        User          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  content     String
+  tag         String        @default("Advice") // "Success Story" | "Advice" | "Deadline Alert" | "Visa Tip"
+  image_url   String?
+  is_demo     Boolean       @default(false)
+  likes_count Int           @default(0)
+  created_at  DateTime      @default(now())
+  likes       PostLike[]
+  comments    PostComment[]
+}
+
+model PostLike {
+  id         Int      @id @default(autoincrement())
+  post_id    Int
+  post       Post     @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  user_id    Int
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  created_at DateTime @default(now())
+
+  @@unique([post_id, user_id])
+}
+
+model PostComment {
+  id         Int      @id @default(autoincrement())
+  post_id    Int
+  post       Post     @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  user_id    Int
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  content    String
+  is_demo    Boolean  @default(false)
+  created_at DateTime @default(now())
+}
+
+model Query {
+  id               Int       @id @default(autoincrement())
+  reporter_id      Int
+  reporter         User      @relation("ReportedQueries", fields: [reporter_id], references: [id], onDelete: Cascade)
+  target_mentor_id Int?
+  target_mentor    User?     @relation("MentorQueries", fields: [target_mentor_id], references: [id], onDelete: SetNull)
+  booking_id       Int?
+  live_session_id  Int?
+  category         String    // "Session Issue" | "Service Quality" | "Refund Dispute" | "Verification Concern" | "Other"
+  reason           String
+  description      String
+  evidence_url     String?
+  status           String    @default("open") // "open" | "under_review" | "mentor_responded" | "upheld" | "dismissed" | "resolved"
+  mentor_response  String?
+  admin_notes      String?
+  refund_issued    Boolean   @default(false)
+  refund_amount    Float     @default(0)
+  created_at       DateTime  @default(now())
+  updated_at       DateTime  @default(now()) @updatedAt
+  resolved_at      DateTime?
+}
+
+model DirectMessage {
+  id          Int      @id @default(autoincrement())
+  sender_id   Int
+  sender      User     @relation("SentMessages", fields: [sender_id], references: [id], onDelete: Cascade)
+  receiver_id Int
+  receiver    User     @relation("ReceivedMessages", fields: [receiver_id], references: [id], onDelete: Cascade)
+  content     String
+  is_read     Boolean  @default(false)
+  created_at  DateTime @default(now())
 }

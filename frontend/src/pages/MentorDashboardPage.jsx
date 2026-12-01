@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Star, RefreshCw, Video, Users, Layers, Briefcase } from 'lucide-react';
+import { Star, RefreshCw, Video, Users, Layers, Briefcase, ShieldAlert, Send } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getAvatarUrl } from '../utils/avatar';
@@ -15,6 +15,8 @@ export default function MentorDashboardPage() {
   const [sessions, setSessions] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [connections, setConnections] = useState([]);
+  const [queries, setQueries] = useState([]);
+  const [replyDrafts, setReplyDrafts] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedCallSession, setSelectedCallSession] = useState(null);
@@ -27,14 +29,16 @@ export default function MentorDashboardPage() {
     setLoading(true);
     setError('');
     try {
-      const [sessionsRes, bookingsRes, connectionsRes] = await Promise.all([
+      const [sessionsRes, bookingsRes, connectionsRes, queriesRes] = await Promise.all([
         api.get('/live-sessions/mentor-view'),
         api.get('/bookings/mentor-view'),
         api.get('/connections/mentor-view').catch(() => ({ data: [] })),
+        api.get('/queries/mentor-view').catch(() => ({ data: [] })),
       ]);
       setSessions(sessionsRes.data || []);
       setBookings(bookingsRes.data || []);
       setConnections(connectionsRes.data || []);
+      setQueries(queriesRes.data || []);
     } catch (e) {
       console.error('Failed to load mentor dashboard:', e);
       setError(e.response?.data?.error || 'Failed to load mentor portal data.');
@@ -84,6 +88,21 @@ export default function MentorDashboardPage() {
       toast.error(e.response?.data?.error || 'Failed to save meeting notes.');
     } finally {
       setSavingNote(false);
+    }
+  };
+
+  const handleRespondQuery = async (queryId) => {
+    const responseText = (replyDrafts[queryId] || '').trim();
+    if (responseText.length < 5) {
+      toast.info('Please write at least 5 characters in your response.');
+      return;
+    }
+    try {
+      await api.post(`/queries/${queryId}/mentor-respond`, { mentor_response: responseText });
+      toast.success('Your response was submitted to the student and moderator.');
+      fetchMentorData();
+    } catch (e) {
+      toast.error(e.response?.data?.error || 'Failed to submit response.');
     }
   };
 
@@ -206,6 +225,17 @@ export default function MentorDashboardPage() {
           }`}
         >
           My Services
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('queries')}
+          className={`px-3 py-1.5 rounded-lg font-semibold transition-colors tabular-nums ${
+            activeTab === 'queries'
+              ? 'bg-forest-900 text-white'
+              : 'text-slate-600 hover:bg-campus-subtle'
+          }`}
+        >
+          Queries & Disputes ({queries.length})
         </button>
       </div>
 
@@ -364,23 +394,38 @@ export default function MentorDashboardPage() {
                       className="w-10 h-10 rounded-full border border-campus-border bg-campus-subtle object-cover"
                     />
                     <div>
-                      <h3 className="font-semibold text-slate-900 text-xs">{c.student?.name}</h3>
+                      <Link
+                        to={`/students/${c.student?.id}`}
+                        className="font-semibold text-slate-900 text-xs hover:text-forest-900 hover:underline"
+                      >
+                        {c.student?.name}
+                      </Link>
                       <p className="text-[11px] text-slate-500">
                         {c.student?.headline || c.student?.university}
                       </p>
                     </div>
                   </div>
-                  <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border capitalize ${
-                      c.status === 'pending'
-                        ? 'bg-amber-50 text-amber-800 border-amber-200'
-                        : c.status === 'accepted'
-                        ? 'bg-forest-50 text-forest-900 border-forest-200'
-                        : 'bg-red-50 text-red-800 border-red-200'
-                    }`}
-                  >
-                    {c.status}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {c.status === 'accepted' && (
+                      <Link
+                        to={`/messages?partner=${c.student?.id}`}
+                        className="text-[11px] font-semibold text-forest-900 hover:underline"
+                      >
+                        Message
+                      </Link>
+                    )}
+                    <span
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border capitalize ${
+                        c.status === 'pending'
+                          ? 'bg-amber-50 text-amber-800 border-amber-200'
+                          : c.status === 'accepted'
+                          ? 'bg-forest-50 text-forest-900 border-forest-200'
+                          : 'bg-red-50 text-red-800 border-red-200'
+                      }`}
+                    >
+                      {c.status}
+                    </span>
+                  </div>
                 </div>
                 {c.message && (
                   <div className="bg-campus-subtle p-2.5 rounded-lg text-xs text-slate-700 border border-campus-border">
@@ -452,6 +497,69 @@ export default function MentorDashboardPage() {
                 {b.notes && (
                   <div className="bg-campus-subtle border border-campus-border p-2.5 rounded text-xs text-slate-700">
                     <strong>Student Notes:</strong> {b.notes}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      ) : activeTab === 'queries' ? (
+        <div className="space-y-3">
+          {queries.length === 0 ? (
+            <EmptyState
+              icon={Layers}
+              title="No Student Queries Targeting You"
+              description="Any booking disputes or clarification queries raised by students will appear here for your response."
+            />
+          ) : (
+            queries.map((q) => (
+              <div
+                key={q.id}
+                className="bg-white rounded-xl border border-campus-border p-4 sm:p-5 shadow-xs space-y-3"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2 pb-2 border-b border-campus-border">
+                  <div>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-campus-subtle border border-campus-border text-slate-700">
+                      {q.category}
+                    </span>
+                    <h3 className="font-serif font-semibold text-sm text-slate-900 mt-1">{q.reason}</h3>
+                    <p className="text-[11px] text-slate-500">
+                      From{' '}
+                      <Link
+                        to={`/students/${q.reporter?.id}`}
+                        className="font-semibold text-forest-900 hover:underline"
+                      >
+                        {q.reporter?.name}
+                      </Link>
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-semibold uppercase px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-800 border-amber-200">
+                    {q.status.replace('_', ' ')}
+                  </span>
+                </div>
+
+                <p className="text-xs text-slate-700 leading-relaxed">{q.description}</p>
+
+                {q.mentor_response ? (
+                  <div className="bg-forest-50 border border-forest-200 rounded-lg p-3 text-xs text-forest-950">
+                    <strong>Your Response:</strong> {q.mentor_response}
+                  </div>
+                ) : (
+                  <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-campus-border">
+                    <input
+                      type="text"
+                      value={replyDrafts[q.id] || ''}
+                      onChange={(e) => setReplyDrafts({ ...replyDrafts, [q.id]: e.target.value })}
+                      placeholder="Write your official response for the student and moderator..."
+                      className="flex-1 px-3 py-2 text-xs bg-campus-subtle border border-campus-border rounded-lg focus:bg-white focus:border-forest-800 outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRespondQuery(q.id)}
+                      className="px-4 py-2 bg-forest-900 hover:bg-forest-950 text-white text-xs font-semibold rounded-lg transition-colors"
+                    >
+                      Submit Reply
+                    </button>
                   </div>
                 )}
               </div>

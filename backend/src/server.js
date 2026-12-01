@@ -13,20 +13,25 @@ const studentsRoutes = require('./routes/students');
 const statsRoutes = require('./routes/stats');
 const connectionsRoutes = require('./routes/connections');
 const serviceRequestsRoutes = require('./routes/serviceRequests');
+const postsRoutes = require('./routes/posts');
+const queriesRoutes = require('./routes/queries');
+const adminRoutes = require('./routes/admin');
+const messagesRoutes = require('./routes/messages');
+const chatRoutes = require('./routes/chat');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Middleware - allows requests from any origin by default, or specific FRONTEND_URL if provided
 const allowedOrigin = process.env.FRONTEND_URL || '*';
-app.use(cors({
-  origin: allowedOrigin,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
-}));
-app.use(express.json());
+app.use(
+  cors({
+    origin: allowedOrigin,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+);
+app.use(express.json({ limit: '5mb' }));
 
-// Request logging in dev
 app.use((req, res, next) => {
   console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
   next();
@@ -44,6 +49,11 @@ app.use('/api/students', studentsRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/connections', connectionsRoutes);
 app.use('/api/service-requests', serviceRequestsRoutes);
+app.use('/api/posts', postsRoutes);
+app.use('/api/queries', queriesRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/messages', messagesRoutes);
+app.use('/api/chat', chatRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -51,7 +61,7 @@ app.get('/api/health', (req, res) => {
     status: 'ok',
     service: 'ScholarSphere API',
     timestamp: new Date().toISOString(),
-    version: '1.0.0'
+    version: '2.0.0',
   });
 });
 
@@ -67,5 +77,5 @@ app.use((err, req, res, next) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`🚀 ScholarSphere backend server running on http://localhost:${PORT}`);
+  console.log(`ScholarSphere backend server running on http://localhost:${PORT}`);
 });

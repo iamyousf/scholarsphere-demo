@@ -1,25 +1,46 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, RefreshCw, AlertCircle, Edit3 } from 'lucide-react';
+import {
+  Sparkles,
+  RefreshCw,
+  AlertCircle,
+  Edit3,
+  Bot,
+  Scale,
+  Clock
+} from 'lucide-react';
 import ScholarshipCard from '../components/ScholarshipCard';
+import ScholarshipCompareModal from '../components/ScholarshipCompareModal';
 import { PageHeader, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 
 export default function RecommendationsFeed() {
   const { user, refreshUser } = useAuth();
+  const toast = useToast();
   const [recommendations, setRecommendations] = useState([]);
+  const [urgentReminders, setUrgentReminders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filterTier, setFilterTier] = useState('all');
+  const [filterIntake, setFilterIntake] = useState('All');
+  const [filterWindow, setFilterWindow] = useState('all');
   const [refreshing, setRefreshing] = useState(false);
+
+  const [compareList, setCompareList] = useState([]);
+  const [compareOpen, setCompareOpen] = useState(false);
 
   const fetchRecommendations = async () => {
     try {
       setError('');
       setRefreshing(true);
-      const res = await api.post('/scholarships/recommendations');
-      setRecommendations(res.data || []);
+      const [recRes, remRes] = await Promise.all([
+        api.post('/scholarships/recommendations'),
+        api.get('/scholarships/reminders').catch(() => ({ data: { urgent_scholarships: [] } })),
+      ]);
+      setRecommendations(recRes.data || []);
+      setUrgentReminders(remRes.data?.urgent_scholarships || []);
       await refreshUser();
     } catch (e) {
       console.error('Failed to load recommendations:', e);
@@ -34,12 +55,25 @@ export default function RecommendationsFeed() {
     fetchRecommendations();
   }, []);
 
+  const handleCompareToggle = (scholarship) => {
+    setCompareList((prev) => {
+      if (prev.some((i) => i.id === scholarship.id)) return prev.filter((i) => i.id !== scholarship.id);
+      if (prev.length >= 3) {
+        toast.info('Select up to 3 scholarships to compare.');
+        return prev;
+      }
+      return [...prev, scholarship];
+    });
+  };
+
   const studentProfile = user?.student_profile;
   const preferredCountries = studentProfile?.preferred_countries || [];
 
   const filteredList = recommendations.filter((item) => {
-    if (filterTier === 'high') return item.match_score >= 80;
-    if (filterTier === 'good') return item.match_score >= 60;
+    if (filterTier === 'high' && item.match_score < 80) return false;
+    if (filterTier === 'good' && item.match_score < 60) return false;
+    if (filterIntake !== 'All' && (item.intake || 'Unknown') !== filterIntake) return false;
+    if (filterWindow !== 'all' && item.deadline_status !== filterWindow) return false;
     return true;
   });
 
@@ -48,9 +82,26 @@ export default function RecommendationsFeed() {
       <PageHeader
         icon={Sparkles}
         title="Scholarship Recommendations"
-        subtitle="Ranked 0–100% by your academic profile and funding preferences"
+        subtitle="Ranked 0–100% by your academic profile, GPA threshold, and intake preferences"
         action={
-          <>
+          <div className="flex items-center gap-2 flex-wrap">
+            {compareList.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setCompareOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-forest-900 text-white rounded-lg hover:bg-forest-950 transition-colors tabular-nums"
+              >
+                <Scale className="w-3.5 h-3.5" />
+                <span>Compare ({compareList.length}/3)</span>
+              </button>
+            )}
+            <Link
+              to="/assistant"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-forest-900 bg-forest-50 hover:bg-forest-100 rounded-lg border border-forest-200 transition-colors"
+            >
+              <Bot className="w-3.5 h-3.5" />
+              <span>AI Advisor</span>
+            </Link>
             <button
               type="button"
               onClick={fetchRecommendations}
@@ -62,14 +113,26 @@ export default function RecommendationsFeed() {
             </button>
             <Link
               to="/profile"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-forest-900 bg-forest-50 hover:bg-forest-100 rounded-lg border border-forest-200 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-campus-subtle rounded-lg border border-campus-border transition-colors"
             >
               <Edit3 className="w-3.5 h-3.5" />
-              <span>Edit Profile</span>
+              <span>Profile</span>
             </Link>
-          </>
+          </div>
         }
       />
+
+      {urgentReminders.length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 text-amber-900 font-semibold">
+            <Clock className="w-4 h-4 flex-shrink-0" />
+            <span>{urgentReminders.length} saved scholarship deadline(s) closing within 30 days.</span>
+          </div>
+          <Link to="/saved" className="font-semibold text-amber-900 hover:underline">
+            Open Deadline Tracker
+          </Link>
+        </div>
+      )}
 
       {studentProfile && (
         <div className="bg-white rounded-xl border border-campus-border shadow-xs p-3.5 flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -95,7 +158,7 @@ export default function RecommendationsFeed() {
         </div>
       )}
 
-      {/* Tier Filters */}
+      {/* Tier, Window & Intake Filters */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5 flex-wrap">
           <button
@@ -133,9 +196,35 @@ export default function RecommendationsFeed() {
           </button>
         </div>
 
-        <span className="text-[11px] text-slate-500 font-medium tabular-nums">
-          Showing {filteredList.length} results
-        </span>
+        <div className="flex items-center gap-2 text-xs">
+          <select
+            value={filterWindow}
+            onChange={(e) => setFilterWindow(e.target.value)}
+            aria-label="Filter by window status"
+            className="px-2.5 py-1.5 bg-white border border-campus-border rounded-lg font-medium text-slate-700 outline-none focus:border-forest-800"
+          >
+            <option value="all">All Windows</option>
+            <option value="open">Open Now</option>
+            <option value="closing_soon">Closing Soon</option>
+            <option value="upcoming">Opening Later</option>
+          </select>
+
+          <select
+            value={filterIntake}
+            onChange={(e) => setFilterIntake(e.target.value)}
+            aria-label="Filter by intake"
+            className="px-2.5 py-1.5 bg-white border border-campus-border rounded-lg font-medium text-slate-700 outline-none focus:border-forest-800"
+          >
+            <option value="All">All Intakes</option>
+            <option value="Fall">Fall</option>
+            <option value="Spring">Spring</option>
+            <option value="Rolling">Rolling</option>
+          </select>
+
+          <span className="text-[11px] text-slate-500 font-medium tabular-nums">
+            {filteredList.length} shown
+          </span>
+        </div>
       </div>
 
       {loading ? (
@@ -145,12 +234,16 @@ export default function RecommendationsFeed() {
       ) : filteredList.length === 0 ? (
         <EmptyState
           icon={AlertCircle}
-          title="No scholarships match this tier"
-          description="Try switching to All Ranked or updating your academic preferences."
+          title="No scholarships match this combination"
+          description="Try resetting your tier, window, or intake filter."
           action={
             <button
               type="button"
-              onClick={() => setFilterTier('all')}
+              onClick={() => {
+                setFilterTier('all');
+                setFilterIntake('All');
+                setFilterWindow('all');
+              }}
               className="px-4 py-2 bg-forest-900 text-white text-xs font-semibold rounded-lg hover:bg-forest-950 transition-colors"
             >
               Show All Ranked
@@ -164,10 +257,22 @@ export default function RecommendationsFeed() {
               key={scholarship.id}
               scholarship={scholarship}
               onSaveToggle={() => refreshUser()}
+              isCompared={compareList.some((c) => c.id === scholarship.id)}
+              onCompareToggle={handleCompareToggle}
             />
           ))}
         </div>
       )}
+
+      <p className="text-[11px] text-slate-400 text-center pt-1">
+        ScholarSphere is an independent platform and is not affiliated with any university.
+      </p>
+
+      <ScholarshipCompareModal
+        isOpen={compareOpen}
+        onClose={() => setCompareOpen(false)}
+        scholarships={compareList}
+      />
     </div>
   );
 }

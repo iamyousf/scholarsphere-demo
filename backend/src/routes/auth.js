@@ -6,65 +6,107 @@ const { authenticate, JWT_SECRET } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Helper to format user response with stats
+function parseJsonSafe(raw, fallback = []) {
+  if (!raw) return fallback;
+  if (typeof raw !== 'string') return raw;
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function computeStudentCompletion(user, p) {
+  if (!p) return 0;
+  const checks = [
+    !!user?.name,
+    !!user?.headline,
+    !!user?.country_of_origin,
+    !!p.university,
+    !!p.field_of_study,
+    !!p.degree_level,
+    !!p.gpa,
+    !!p.budget_range,
+    parseJsonSafe(p.preferred_countries, []).length > 0,
+    !!p.bio && p.bio.length >= 20,
+    !!p.ielts_toefl_score,
+    parseJsonSafe(p.skills_json, []).length > 0 || parseJsonSafe(p.interests, []).length > 0,
+    parseJsonSafe(p.education_json, []).length > 0,
+    parseJsonSafe(p.experience_json, []).length > 0,
+    parseJsonSafe(p.languages_json, []).length > 0,
+    !!p.goals,
+  ];
+  return Math.round((checks.filter(Boolean).length / checks.length) * 100);
+}
+
 async function getUserWithStats(user) {
   let stats = {};
 
   if (user.role === 'student') {
-    const savedCount = await prisma.savedScholarship.count({
-      where: { student_id: user.id }
-    });
-    const sessionsCount = await prisma.liveSession.count({
-      where: { student_id: user.id }
-    });
-    const bookingsCount = await prisma.booking.count({
-      where: { student_id: user.id }
-    });
+    const [savedCount, sessionsCount, bookingsCount, connectionsCount] = await Promise.all([
+      prisma.savedScholarship.count({ where: { student_id: user.id } }),
+      prisma.liveSession.count({ where: { student_id: user.id } }),
+      prisma.booking.count({ where: { student_id: user.id } }),
+      prisma.connection.count({ where: { student_id: user.id, status: 'accepted' } }),
+    ]);
 
     stats = {
       saved_scholarships_count: savedCount,
       live_sessions_count: sessionsCount,
-      bookings_count: bookingsCount
+      bookings_count: bookingsCount,
+      connections_count: connectionsCount,
     };
   } else if (user.role === 'mentor' && user.mentor_profile) {
-    const servicesCount = await prisma.mentorService.count({
-      where: { mentor_id: user.mentor_profile.id }
-    });
-    const reviewsCount = await prisma.review.count({
-      where: { mentor_id: user.mentor_profile.id }
-    });
-    const sessionsCount = await prisma.liveSession.count({
-      where: { mentor_id: user.id }
-    });
+    const [servicesCount, reviewsCount, sessionsCount, connectionsCount] = await Promise.all([
+      prisma.mentorService.count({ where: { mentor_id: user.mentor_profile.id } }),
+      prisma.review.count({ where: { mentor_id: user.mentor_profile.id } }),
+      prisma.liveSession.count({ where: { mentor_id: user.id } }),
+      prisma.connection.count({ where: { mentor_id: user.id, status: 'accepted' } }),
+    ]);
 
     stats = {
       services_count: servicesCount,
       reviews_count: reviewsCount,
-      live_sessions_count: sessionsCount
+      live_sessions_count: sessionsCount,
+      connections_count: connectionsCount,
     };
+  } else if (user.role === 'admin') {
+    const openQueriesCount = await prisma.query.count({
+      where: { status: { in: ['open', 'under_review', 'mentor_responded'] } },
+    });
+    stats = { open_queries_count: openQueriesCount };
   }
 
-  // Parse JSON fields in student_profile if any
   let studentProfile = user.student_profile;
   if (studentProfile) {
-    try {
-      studentProfile = {
-        ...studentProfile,
-        preferred_countries: JSON.parse(studentProfile.preferred_countries || '[]'),
-        interests: JSON.parse(studentProfile.interests || '[]')
-      };
-    } catch (e) {}
+    studentProfile = {
+      ...studentProfile,
+      preferred_countries: parseJsonSafe(studentProfile.preferred_countries, []),
+      interests: parseJsonSafe(studentProfile.interests, []),
+      education: parseJsonSafe(studentProfile.education_json, []),
+      experience: parseJsonSafe(studentProfile.experience_json, []),
+      skills: parseJsonSafe(studentProfile.skills_json, []),
+      languages: parseJsonSafe(studentProfile.languages_json, []),
+      achievements: parseJsonSafe(studentProfile.achievements_json, []),
+      documents: parseJsonSafe(studentProfile.documents_json, []),
+      profile_completion_percent: computeStudentCompletion(user, studentProfile),
+    };
   }
 
   let mentorProfile = user.mentor_profile;
   if (mentorProfile) {
     const mentorServices = await prisma.mentorService.findMany({
       where: { mentor_id: mentorProfile.id },
-      select: { category: true }
     });
     mentorProfile = {
       ...mentorProfile,
-      service_categories: [...new Set(mentorServices.map((s) => s.category))]
+      education: parseJsonSafe(mentorProfile.education_json, []),
+      experience: parseJsonSafe(mentorProfile.experience_json, []),
+      skills: parseJsonSafe(mentorProfile.skills_json, []),
+      languages: parseJsonSafe(mentorProfile.languages_json, []),
+      achievements: parseJsonSafe(mentorProfile.achievements_json, []),
+      services: mentorServices,
+      service_categories: [...new Set(mentorServices.map((s) => s.category))],
     };
   }
 
@@ -81,7 +123,7 @@ async function getUserWithStats(user) {
     created_at: user.created_at,
     student_profile: studentProfile,
     mentor_profile: mentorProfile,
-    stats
+    stats,
   };
 }
 
@@ -95,7 +137,6 @@ router.post('/signup', async (req, res) => {
       role,
       country_of_origin,
       headline,
-      // Student specific
       university,
       field_of_study,
       degree_level,
@@ -106,14 +147,16 @@ router.post('/signup', async (req, res) => {
       bio,
       ielts_toefl_score,
       interests,
-      // Mentor specific
       current_university,
       scholarship_they_hold,
-      years_experience_mentoring
+      years_experience_mentoring,
     } = req.body;
 
     if (!name || !email || !password || !role) {
       return res.status(400).json({ error: 'Name, email, password, and role are required.' });
+    }
+    if (!['student', 'mentor'].includes(role)) {
+      return res.status(400).json({ error: 'Role must be student or mentor.' });
     }
 
     const existingUser = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
@@ -127,8 +170,12 @@ router.post('/signup', async (req, res) => {
     let createdUser;
 
     if (role === 'student') {
-      const countriesArr = Array.isArray(preferred_countries) ? preferred_countries : ['Germany', 'UK', 'Canada'];
-      const interestsArr = Array.isArray(interests) ? interests : ['Scholarships', 'Global Education'];
+      const countriesArr = Array.isArray(preferred_countries)
+        ? preferred_countries
+        : ['Germany', 'UK', 'Canada'];
+      const interestsArr = Array.isArray(interests)
+        ? interests
+        : ['Scholarships', 'Global Education'];
 
       createdUser = await prisma.user.create({
         data: {
@@ -137,7 +184,9 @@ router.post('/signup', async (req, res) => {
           password_hash,
           role: 'student',
           avatar_seed,
-          headline: headline || `${field_of_study || 'Student'} @ ${university || 'University'} | Aspiring International Scholar`,
+          headline:
+            headline ||
+            `${field_of_study || 'Student'} @ ${university || 'University'} | Aspiring International Scholar`,
           country_of_origin: country_of_origin || 'Pakistan',
           student_profile: {
             create: {
@@ -150,14 +199,14 @@ router.post('/signup', async (req, res) => {
               preferred_countries: JSON.stringify(countriesArr),
               bio: bio || 'Excited to explore scholarships and mentorship on ScholarSphere.',
               ielts_toefl_score: ielts_toefl_score || null,
-              interests: JSON.stringify(interestsArr)
-            }
-          }
+              interests: JSON.stringify(interestsArr),
+            },
+          },
         },
         include: {
           student_profile: true,
-          mentor_profile: true
-        }
+          mentor_profile: true,
+        },
       });
     } else {
       createdUser = await prisma.user.create({
@@ -167,7 +216,9 @@ router.post('/signup', async (req, res) => {
           password_hash,
           role: 'mentor',
           avatar_seed,
-          headline: headline || `${scholarship_they_hold || 'Scholar'} | ${current_university || 'International University'}`,
+          headline:
+            headline ||
+            `${scholarship_they_hold || 'Scholar'} | ${current_university || 'International University'}`,
           country_of_origin: country_of_origin || 'Pakistan',
           mentor_profile: {
             create: {
@@ -188,30 +239,33 @@ router.post('/signup', async (req, res) => {
                     category: 'SOP review',
                     price: 30.0,
                     delivery_time_days: 3,
-                    description: 'Comprehensive review of your statement of purpose with actionable tips.'
-                  }
-                ]
-              }
-            }
-          }
+                    description: 'Comprehensive review of your statement of purpose with actionable tips.',
+                  },
+                ],
+              },
+            },
+          },
         },
         include: {
           student_profile: true,
-          mentor_profile: true
-        }
+          mentor_profile: true,
+        },
       });
     }
 
-    // Add welcome notification
     await prisma.notification.create({
       data: {
         user_id: createdUser.id,
         type: 'session_reminder',
-        message: `Welcome to ScholarSphere, ${createdUser.name}! Your ${createdUser.role} profile is now active.`
-      }
+        message: `Welcome to ScholarSphere, ${createdUser.name}! Your ${createdUser.role} profile is now active.`,
+      },
     });
 
-    const token = jwt.sign({ id: createdUser.id, email: createdUser.email, role: createdUser.role }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign(
+      { id: createdUser.id, email: createdUser.email, role: createdUser.role },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
     const userPayload = await getUserWithStats(createdUser);
 
     res.status(201).json({ token, user: userPayload });
@@ -233,8 +287,8 @@ router.post('/login', async (req, res) => {
       where: { email: email.toLowerCase() },
       include: {
         student_profile: true,
-        mentor_profile: true
-      }
+        mentor_profile: true,
+      },
     });
 
     if (!user) {
@@ -246,7 +300,11 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
 
-    const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign(
+      { id: user.id, email: user.email, role: user.role },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
     const userPayload = await getUserWithStats(user);
 
     res.json({ token, user: userPayload });

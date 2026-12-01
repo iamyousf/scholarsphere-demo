@@ -133,12 +133,22 @@ const ConnectionsPage = () => {
                   <span className="font-semibold">{Number(conn.mentor.rating || 0).toFixed(1)}</span>
                   <span className="text-slate-500">({conn.mentor.total_reviews || 0})</span>
                 </div>
-                <Link
-                  to={`/mentors/${conn.mentor.id}`}
-                  className="font-semibold text-forest-900 hover:text-forest-950 hover:underline"
-                >
-                  {conn.status === 'accepted' ? 'Book Session' : 'View Profile'}
-                </Link>
+                <div className="flex items-center gap-3">
+                  {conn.status === 'accepted' && (
+                    <Link
+                      to={`/messages?partner=${conn.mentor.id}`}
+                      className="font-semibold text-slate-700 hover:text-forest-900 hover:underline"
+                    >
+                      Message
+                    </Link>
+                  )}
+                  <Link
+                    to={`/mentors/${conn.mentor.id}`}
+                    className="font-semibold text-forest-900 hover:text-forest-950 hover:underline"
+                  >
+                    {conn.status === 'accepted' ? 'Book Session' : 'View Profile'}
+                  </Link>
+                </div>
               </div>
             </div>
           ))}

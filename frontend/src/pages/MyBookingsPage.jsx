@@ -115,12 +115,20 @@ export default function MyBookingsPage() {
                   </div>
                 </div>
 
-                <div className="text-right text-[11px] text-slate-500 tabular-nums">
-                  {new Date(booking.created_at).toLocaleDateString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
+                <div className="flex items-center gap-3 text-[11px] text-slate-500 tabular-nums">
+                  <span>
+                    {new Date(booking.created_at).toLocaleDateString(undefined, {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })}
+                  </span>
+                  <Link
+                    to={`/queries?booking_id=${booking.id}&mentor_id=${booking.mentor.id}`}
+                    className="px-2.5 py-1 rounded-lg border border-campus-border bg-campus-subtle hover:bg-campus-muted text-slate-800 font-semibold transition-colors"
+                  >
+                    Raise a Query
+                  </Link>
                 </div>
               </div>
 

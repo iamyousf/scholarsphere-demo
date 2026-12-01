@@ -16,14 +16,19 @@ import {
   Menu,
   X,
   FlaskConical,
-  Briefcase
+  Briefcase,
+  Bot,
+  MessageSquare,
+  MessageSquarePlus,
+  ShieldAlert,
+  ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getAvatarUrl } from '../utils/avatar';
 import api from '../services/api';
 
 export default function Navbar() {
-  const { user, logout, isStudent, isMentor } = useAuth();
+  const { user, logout, isStudent, isMentor, isAdmin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -141,7 +146,7 @@ export default function Navbar() {
         {/* Left: Logo + Search */}
         <div className="flex items-center gap-3 md:gap-5 flex-1 max-w-md">
           <Link
-            to={user ? (isStudent ? '/dashboard' : '/mentor-dashboard') : '/'}
+            to={user ? (isAdmin ? '/admin' : isStudent ? '/dashboard' : '/mentor-dashboard') : '/'}
             className="flex items-center gap-2.5 group flex-shrink-0"
           >
             <div className="w-8 h-8 rounded-lg bg-forest-900 flex items-center justify-center text-white group-hover:bg-forest-950 transition-colors">
@@ -172,13 +177,15 @@ export default function Navbar() {
         {/* Center/Right: Desktop Navigation */}
         {user ? (
           <div className="flex items-center gap-2 sm:gap-3">
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden md:flex items-center gap-0.5">
               <Link
-                to={isStudent ? '/dashboard' : '/mentor-dashboard'}
-                className={navLinkClass(isActive(isStudent ? '/dashboard' : '/mentor-dashboard'))}
+                to={isAdmin ? '/admin' : isStudent ? '/dashboard' : '/mentor-dashboard'}
+                className={navLinkClass(
+                  isActive(isAdmin ? '/admin' : isStudent ? '/dashboard' : '/mentor-dashboard')
+                )}
               >
-                <Home className="w-3.5 h-3.5" />
-                <span>Home</span>
+                {isAdmin ? <ShieldCheck className="w-3.5 h-3.5" /> : <Home className="w-3.5 h-3.5" />}
+                <span>{isAdmin ? 'Admin' : 'Home'}</span>
               </Link>
 
               <Link to="/scholarships" className={navLinkClass(isActive('/scholarships'))}>
@@ -191,81 +198,102 @@ export default function Navbar() {
                 <span>Mentors</span>
               </Link>
 
-              <Link to="/live-sessions" className={navLinkClass(isActive('/live-sessions'))}>
-                <Video className="w-3.5 h-3.5" />
-                <span>Live Calls</span>
+              <Link to="/community" className={navLinkClass(isActive('/community'))}>
+                <MessageSquarePlus className="w-3.5 h-3.5" />
+                <span>Community</span>
               </Link>
+
+              <Link to="/assistant" className={navLinkClass(isActive('/assistant'))}>
+                <Bot className="w-3.5 h-3.5" />
+                <span>Advisor</span>
+              </Link>
+
+              {!isAdmin && (
+                <Link to="/live-sessions" className={navLinkClass(isActive('/live-sessions'))}>
+                  <Video className="w-3.5 h-3.5" />
+                  <span>Calls</span>
+                </Link>
+              )}
+
+              {!isAdmin && (
+                <Link to="/messages" className={navLinkClass(isActive('/messages'))}>
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>Messages</span>
+                </Link>
+              )}
 
               {isStudent && (
                 <Link to="/connections" className={navLinkClass(isActive('/connections'))}>
                   <Users className="w-3.5 h-3.5" />
-                  <span>Connections</span>
+                  <span>Network</span>
                 </Link>
               )}
 
               {/* Click-accessible Marketplace Dropdown */}
-              <div className="relative" ref={marketplaceRef}>
-                <button
-                  type="button"
-                  onClick={() => setShowMarketplaceMenu((v) => !v)}
-                  aria-expanded={showMarketplaceMenu}
-                  className={navLinkClass(
-                    isActive('/bookings') ||
-                      isActive('/post-request') ||
-                      isActive('/my-requests') ||
-                      isActive('/browse-requests') ||
-                      isActive('/my-applications')
-                  )}
-                >
-                  <Briefcase className="w-3.5 h-3.5" />
-                  <span>Services</span>
-                  <ChevronDown
-                    className={`w-3 h-3 transition-transform ${showMarketplaceMenu ? 'rotate-180' : ''}`}
-                  />
-                </button>
-
-                {showMarketplaceMenu && (
-                  <div className="absolute right-0 mt-1.5 w-52 bg-white border border-campus-border shadow-xs rounded-xl py-1.5 z-50 animate-page-enter motion-reduce:animate-none">
-                    {isStudent ? (
-                      <>
-                        <Link
-                          to="/bookings"
-                          className="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle hover:text-forest-900"
-                        >
-                          My Service Bookings
-                        </Link>
-                        <Link
-                          to="/post-request"
-                          className="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle hover:text-forest-900"
-                        >
-                          Post a Custom Request
-                        </Link>
-                        <Link
-                          to="/my-requests"
-                          className="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle hover:text-forest-900"
-                        >
-                          My Custom Requests
-                        </Link>
-                      </>
-                    ) : (
-                      <>
-                        <Link
-                          to="/browse-requests"
-                          className="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle hover:text-forest-900"
-                        >
-                          Browse Student Requests
-                        </Link>
-                        <Link
-                          to="/my-applications"
-                          className="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle hover:text-forest-900"
-                        >
-                          My Submitted Proposals
-                        </Link>
-                      </>
+              {!isAdmin && (
+                <div className="relative" ref={marketplaceRef}>
+                  <button
+                    type="button"
+                    onClick={() => setShowMarketplaceMenu((v) => !v)}
+                    aria-expanded={showMarketplaceMenu}
+                    className={navLinkClass(
+                      isActive('/bookings') ||
+                        isActive('/post-request') ||
+                        isActive('/my-requests') ||
+                        isActive('/browse-requests') ||
+                        isActive('/my-applications')
                     )}
-                  </div>
-                )}
-              </div>
+                  >
+                    <Briefcase className="w-3.5 h-3.5" />
+                    <span>Services</span>
+                    <ChevronDown
+                      className={`w-3 h-3 transition-transform ${showMarketplaceMenu ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+
+                  {showMarketplaceMenu && (
+                    <div className="absolute right-0 mt-1.5 w-52 bg-white border border-campus-border shadow-xs rounded-xl py-1.5 z-50 animate-page-enter motion-reduce:animate-none">
+                      {isStudent ? (
+                        <>
+                          <Link
+                            to="/bookings"
+                            className="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle hover:text-forest-900"
+                          >
+                            My Service Bookings
+                          </Link>
+                          <Link
+                            to="/post-request"
+                            className="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle hover:text-forest-900"
+                          >
+                            Post a Custom Request
+                          </Link>
+                          <Link
+                            to="/my-requests"
+                            className="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle hover:text-forest-900"
+                          >
+                            My Custom Requests
+                          </Link>
+                        </>
+                      ) : (
+                        <>
+                          <Link
+                            to="/browse-requests"
+                            className="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle hover:text-forest-900"
+                          >
+                            Browse Student Requests
+                          </Link>
+                          <Link
+                            to="/my-applications"
+                            className="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle hover:text-forest-900"
+                          >
+                            My Submitted Proposals
+                          </Link>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </nav>
 
             <div className="h-5 w-px bg-campus-border hidden md:block"></div>
@@ -426,6 +454,35 @@ export default function Navbar() {
                       </Link>
                     )}
 
+                    {isAdmin && (
+                      <Link
+                        to="/admin"
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle transition-colors"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5 text-forest-800" />
+                        <span>Admin Moderation Console</span>
+                      </Link>
+                    )}
+
+                    {!isAdmin && (
+                      <>
+                        <Link
+                          to="/messages"
+                          className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle transition-colors"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5 text-slate-500" />
+                          <span>Direct Messages</span>
+                        </Link>
+                        <Link
+                          to="/queries"
+                          className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle transition-colors"
+                        >
+                          <ShieldAlert className="w-3.5 h-3.5 text-slate-500" />
+                          <span>Raise a Query</span>
+                        </Link>
+                      </>
+                    )}
+
                     <Link
                       to="/notifications"
                       className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-campus-subtle transition-colors"
@@ -514,8 +571,8 @@ export default function Navbar() {
           </form>
 
           <div className="grid grid-cols-2 gap-1.5 text-xs font-medium">
-            <Link to={isStudent ? '/dashboard' : '/mentor-dashboard'} className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
-              Home Feed
+            <Link to={isAdmin ? '/admin' : isStudent ? '/dashboard' : '/mentor-dashboard'} className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+              {isAdmin ? 'Admin Console' : 'Home Feed'}
             </Link>
             <Link to="/scholarships" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
               Scholarships
@@ -523,11 +580,30 @@ export default function Navbar() {
             <Link to="/mentors" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
               Mentors
             </Link>
-            <Link to="/live-sessions" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
-              Live Calls
+            <Link to="/community" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+              Community
             </Link>
+            <Link to="/assistant" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+              AI Advisor
+            </Link>
+            {!isAdmin && (
+              <>
+                <Link to="/live-sessions" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+                  Live Calls
+                </Link>
+                <Link to="/messages" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+                  Direct Messages
+                </Link>
+                <Link to="/queries" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+                  Raise a Query
+                </Link>
+              </>
+            )}
             {isStudent ? (
               <>
+                <Link to="/saved" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
+                  Application Tracker
+                </Link>
                 <Link to="/connections" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
                   Connections
                 </Link>
@@ -541,7 +617,7 @@ export default function Navbar() {
                   My Requests
                 </Link>
               </>
-            ) : (
+            ) : isMentor ? (
               <>
                 <Link to="/browse-requests" className="px-3 py-2 rounded-lg hover:bg-campus-subtle text-slate-800">
                   Browse Requests
@@ -550,7 +626,7 @@ export default function Navbar() {
                   My Proposals
                 </Link>
               </>
-            )}
+            ) : null}
           </div>
         </div>
       )}

@@ -14,12 +14,14 @@ import {
 } from 'lucide-react';
 import { LoadingState, ErrorState } from '../components/ui/Primitives';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 
 export default function ScholarshipDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, isStudent, refreshUser } = useAuth();
+  const toast = useToast();
 
   const [scholarship, setScholarship] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -35,6 +37,11 @@ export default function ScholarshipDetailPage() {
       const res = await api.get(`/scholarships/${id}`);
       setScholarship(res.data);
       setIsSaved(res.data.is_saved);
+      const savedMap = {};
+      (res.data.checked_indices || []).forEach((idx) => {
+        savedMap[idx] = true;
+      });
+      setCheckedDocs(savedMap);
     } catch (e) {
       console.error('Failed to load scholarship detail:', e);
       setError(e.response?.data?.error || 'Scholarship not found.');
@@ -66,11 +73,23 @@ export default function ScholarshipDetailPage() {
     }
   };
 
-  const handleToggleDocCheck = (index) => {
-    setCheckedDocs((prev) => ({
-      ...prev,
-      [index]: !prev[index],
-    }));
+  const handleToggleDocCheck = async (index) => {
+    const nextMap = {
+      ...checkedDocs,
+      [index]: !checkedDocs[index],
+    };
+    setCheckedDocs(nextMap);
+
+    if (isStudent) {
+      const checkedIndices = Object.keys(nextMap)
+        .filter((k) => nextMap[k])
+        .map((k) => parseInt(k, 10));
+      try {
+        await api.put(`/scholarships/${id}/checklist`, { checked_indices: checkedIndices });
+      } catch (e) {
+        toast.error('Failed to persist checklist update.');
+      }
+    }
   };
 
   if (loading) return <LoadingState message="Loading scholarship dossier..." />;
@@ -101,12 +120,17 @@ export default function ScholarshipDetailPage() {
 
       <div className="bg-white rounded-xl border border-campus-border shadow-xs overflow-hidden">
         {scholarship.image_url && (
-          <div className="w-full h-48 sm:h-56 bg-campus-subtle overflow-hidden border-b border-campus-border">
+          <div className="w-full h-48 sm:h-56 bg-campus-subtle overflow-hidden border-b border-campus-border relative">
             <img
               src={scholarship.image_url}
               alt={`${scholarship.title} campus`}
               className="w-full h-full object-cover"
             />
+            {scholarship.banner_credit && (
+              <span className="absolute bottom-2 right-3 text-[11px] bg-white/95 text-slate-700 border border-campus-border px-2.5 py-0.5 rounded">
+                {scholarship.banner_credit}
+              </span>
+            )}
           </div>
         )}
 
@@ -211,6 +235,16 @@ export default function ScholarshipDetailPage() {
                 })}
               </span>
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-1">
+            <span>
+              Intake Cycle: <strong className="text-slate-800">{scholarship.intake || 'Unknown'}</strong>
+              {scholarship.last_checked
+                ? ` · Last verified ${new Date(scholarship.last_checked).toLocaleDateString()}`
+                : ''}
+            </span>
+            <span>ScholarSphere is an independent platform and is not affiliated with any university.</span>
           </div>
         </div>
 
@@ -328,13 +362,12 @@ export default function ScholarshipDetailPage() {
               {(scholarship.required_documents || []).map((doc, idx) => (
                 <label
                   key={idx}
-                  onClick={() => handleToggleDocCheck(idx)}
                   className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0 cursor-pointer select-none group"
                 >
                   <input
                     type="checkbox"
                     checked={!!checkedDocs[idx]}
-                    onChange={() => {}}
+                    onChange={() => handleToggleDocCheck(idx)}
                     className="w-4 h-4 rounded accent-forest-900 border-campus-border cursor-pointer"
                   />
                   <span

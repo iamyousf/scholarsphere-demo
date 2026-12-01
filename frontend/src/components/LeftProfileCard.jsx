@@ -1,12 +1,25 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, Video, Layers, Sparkles, MapPin, GraduationCap, Edit3, Users } from 'lucide-react';
+import {
+  Bookmark,
+  Video,
+  Layers,
+  Sparkles,
+  MapPin,
+  GraduationCap,
+  Edit3,
+  Users,
+  Bot,
+  MessageSquare,
+  MessageSquarePlus,
+  ShieldAlert
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getAvatarUrl } from '../utils/avatar';
 import { DemoBadge } from './ui/Primitives';
 
 export default function LeftProfileCard() {
-  const { user, isStudent, isMentor } = useAuth();
+  const { user, isStudent, isMentor, isAdmin } = useAuth();
 
   if (!user) return null;
 
@@ -106,6 +119,20 @@ export default function LeftProfileCard() {
                 <span className="text-slate-500">Funding Goal</span>
                 <span className="font-medium text-slate-800">{studentProfile.budget_range}</span>
               </div>
+              {studentProfile.profile_completion_percent !== undefined && (
+                <div className="pt-2">
+                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1 tabular-nums">
+                    <span>Profile Completion</span>
+                    <span className="text-forest-900">{studentProfile.profile_completion_percent}%</span>
+                  </div>
+                  <div className="w-full h-1.5 bg-campus-subtle rounded-full overflow-hidden border border-campus-border">
+                    <div
+                      className="h-full bg-forest-800 rounded-full transition-all"
+                      style={{ width: `${Math.min(100, studentProfile.profile_completion_percent || 0)}%` }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -220,6 +247,13 @@ export default function LeftProfileCard() {
               <span>Recommended Matches</span>
             </Link>
             <Link
+              to="/assistant"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-campus-subtle hover:text-forest-900 font-medium transition-colors"
+            >
+              <Bot className="w-3.5 h-3.5 text-forest-800" />
+              <span>AI Scholarship Advisor</span>
+            </Link>
+            <Link
               to="/scholarships"
               className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-campus-subtle hover:text-forest-900 font-medium transition-colors"
             >
@@ -227,11 +261,39 @@ export default function LeftProfileCard() {
               <span>Scholarship Directory</span>
             </Link>
             <Link
+              to="/saved"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-campus-subtle hover:text-forest-900 font-medium transition-colors"
+            >
+              <Bookmark className="w-3.5 h-3.5 text-slate-500" />
+              <span>Tracker & Deadlines</span>
+            </Link>
+            <Link
+              to="/community"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-campus-subtle hover:text-forest-900 font-medium transition-colors"
+            >
+              <MessageSquarePlus className="w-3.5 h-3.5 text-slate-500" />
+              <span>Community Stories</span>
+            </Link>
+            <Link
               to="/mentors"
               className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-campus-subtle hover:text-forest-900 font-medium transition-colors"
             >
               <Users className="w-3.5 h-3.5 text-slate-500" />
               <span>Alumni Mentors</span>
+            </Link>
+            <Link
+              to="/messages"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-campus-subtle hover:text-forest-900 font-medium transition-colors"
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-slate-500" />
+              <span>Direct Messages</span>
+            </Link>
+            <Link
+              to="/queries"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-campus-subtle hover:text-forest-900 font-medium transition-colors"
+            >
+              <ShieldAlert className="w-3.5 h-3.5 text-slate-500" />
+              <span>Raise a Query</span>
             </Link>
           </div>
         </div>

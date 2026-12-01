@@ -24,6 +24,12 @@ import PostRequestPage from './pages/PostRequestPage';
 import BrowseRequestsPage from './pages/BrowseRequestsPage';
 import MyRequestsPage from './pages/MyRequestsPage';
 import MyApplicationsPage from './pages/MyApplicationsPage';
+import CommunityPage from './pages/CommunityPage';
+import QueriesPage from './pages/QueriesPage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
+import AssistantPage from './pages/AssistantPage';
+import MessagesPage from './pages/MessagesPage';
+import PublicStudentProfilePage from './pages/PublicStudentProfilePage';
 
 // Protected Route Wrapper
 const ProtectedRoute = ({ children, allowedRole = null }) => {
@@ -45,7 +51,9 @@ const ProtectedRoute = ({ children, allowedRole = null }) => {
   }
 
   if (allowedRole && user.role !== allowedRole) {
-    return <Navigate to={user.role === 'mentor' ? '/mentor-dashboard' : '/dashboard'} replace />;
+    const dest =
+      user.role === 'admin' ? '/admin' : user.role === 'mentor' ? '/mentor-dashboard' : '/dashboard';
+    return <Navigate to={dest} replace />;
   }
 
   return children;
@@ -56,7 +64,9 @@ const PublicOnlyRoute = ({ children }) => {
   const { user, loading } = useAuth();
   if (loading) return null;
   if (user) {
-    return <Navigate to={user.role === 'mentor' ? '/mentor-dashboard' : '/dashboard'} replace />;
+    const dest =
+      user.role === 'admin' ? '/admin' : user.role === 'mentor' ? '/mentor-dashboard' : '/dashboard';
+    return <Navigate to={dest} replace />;
   }
   return children;
 };
@@ -244,6 +254,36 @@ export default function App() {
           <Route path="/my-applications" element={
             <ProtectedRoute allowedRole="mentor">
               <Layout showColumns={false}><MyApplicationsPage /></Layout>
+            </ProtectedRoute>
+          } />
+
+          {/* Phase 3: Community & Public Student Profiles */}
+          <Route path="/community" element={
+            <Layout><CommunityPage /></Layout>
+          } />
+          <Route path="/students/:id" element={
+            <Layout showColumns={false}><PublicStudentProfilePage /></Layout>
+          } />
+
+          {/* Phase 4: Raise a Query & Admin Dashboard */}
+          <Route path="/queries" element={
+            <ProtectedRoute>
+              <Layout showColumns={false}><QueriesPage /></Layout>
+            </ProtectedRoute>
+          } />
+          <Route path="/admin" element={
+            <ProtectedRoute allowedRole="admin">
+              <Layout showColumns={false}><AdminDashboardPage /></Layout>
+            </ProtectedRoute>
+          } />
+
+          {/* Phase 5 & 6: RAG Scholarship & Mentor Assistant + Direct Messages */}
+          <Route path="/assistant" element={
+            <Layout showColumns={false}><AssistantPage /></Layout>
+          } />
+          <Route path="/messages" element={
+            <ProtectedRoute>
+              <Layout showColumns={false}><MessagesPage /></Layout>
             </ProtectedRoute>
           } />
 
