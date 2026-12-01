@@ -1,17 +1,40 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { GraduationCap, Lock, Mail, ArrowRight, FlaskConical, AlertCircle, Loader2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { AlertCircle, ArrowRight, ChevronRight, Loader2, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { DemoBadge } from '../components/ui/Primitives';
+import Atlas from '../components/atlas/Atlas';
+import { useAtlasData } from '../components/atlas/atlasData';
+import PublicTopBar from '../components/meridian/PublicTopBar';
+import { Button, DemoTag, EASE, SuccessCheck } from '../components/meridian';
+
+const DEMO_ACCOUNTS = [
+  { email: 'student.ahmed@demo.com', name: 'Ahmed Khan', role: 'Student', note: 'CS at FAST-NUCES · GPA 3.60 · Germany / Canada' },
+  { email: 'student.fatima@demo.com', name: 'Dr. Fatima Zahra', role: 'Student', note: 'Medicine at KEMU · GPA 3.90 · UK Chevening track' },
+  { email: 'student.ali@demo.com', name: 'Ali Raza', role: 'Student', note: 'Business at IBA · GPA 3.10 · no sessions yet (first-call-free flow)' },
+  { email: 'mentor.sara@demo.com', name: 'Sara Chen', role: 'Mentor', note: 'DAAD Scholar at TU Berlin' },
+  { email: 'mentor.hassan@demo.com', name: 'Hassan Tariq', role: 'Mentor', note: 'Chevening Scholar at LSE' },
+  { email: 'admin@demo.com', name: 'Dr. Nadia Mansoor', role: 'Admin', note: 'Moderation console, queries and trust status' },
+];
+const DEMO_PASSWORD = 'Demo1234';
+
+const ROLE_TONE = {
+  Student: 'text-m-ink border-m-line-strong',
+  Mentor: 'text-m-teal border-m-teal/40',
+  Admin: 'text-m-gold border-m-gold/40',
+};
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pendingDemo, setPendingDemo] = useState(null);
+  const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
 
   const { login } = useAuth();
   const navigate = useNavigate();
+  const { data } = useAtlasData();
 
   const handleLogin = async (e, customEmail = null, customPass = null) => {
     if (e) e.preventDefault();
@@ -23,234 +46,217 @@ export default function LoginPage() {
 
     try {
       const user = await login(targetEmail, targetPass);
-      if (user.role === 'mentor') {
-        navigate('/mentor-dashboard');
-      } else {
-        navigate('/dashboard');
-      }
+      const dest = user.role === 'admin' ? '/admin' : user.role === 'mentor' ? '/mentor-dashboard' : '/dashboard';
+      setSuccess(true);
+      // Let the checkmark register before the route changes.
+      setTimeout(() => navigate(dest), 420);
     } catch (err) {
       console.error('Login error:', err);
-      setError(err.response?.data?.error || 'Invalid email or password.');
-    } finally {
+      setError(err.response?.data?.error || err.response?.data?.message || 'Invalid email or password.');
       setLoading(false);
+      setPendingDemo(null);
     }
   };
 
-  const handleDemoClick = (demoEmail, demoPass) => {
+  const handleDemoClick = (demoEmail) => {
     setEmail(demoEmail);
-    setPassword(demoPass);
-    handleLogin(null, demoEmail, demoPass);
+    setPassword(DEMO_PASSWORD);
+    setPendingDemo(demoEmail);
+    handleLogin(null, demoEmail, DEMO_PASSWORD);
   };
 
   return (
-    <div className="min-h-screen bg-campus-canvas flex flex-col justify-center py-10 sm:px-6 lg:px-8 font-sans">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center px-4">
-        <Link to="/" className="inline-flex items-center gap-2.5 mb-3">
-          <div className="w-10 h-10 rounded-lg bg-forest-900 flex items-center justify-center text-white">
-            <GraduationCap className="w-5 h-5" />
-          </div>
-          <span className="font-serif text-2xl font-bold tracking-tight text-slate-900">
-            Scholar<span className="text-forest-800">Sphere</span>
-          </span>
-        </Link>
-        <h1 className="font-serif text-xl font-semibold text-slate-900">Sign in to your account</h1>
-        <p className="text-xs text-slate-500 mt-1">
-          New here?{' '}
-          <Link to="/signup" className="font-semibold text-forest-800 hover:text-forest-950 hover:underline">
-            Create a student or mentor account
-          </Link>
-        </p>
-      </div>
+    <div data-theme="dark" className="meridian relative min-h-screen overflow-hidden font-sans antialiased">
+      <PublicTopBar showSearch={false} minimal />
 
-      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-lg px-4 space-y-5 animate-page-enter motion-reduce:animate-none">
-        {/* 1-Click Demo Logins */}
-        <div className="bg-white border border-campus-border rounded-xl p-4 shadow-xs">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <div className="flex items-center gap-1.5">
-              <FlaskConical className="w-4 h-4 text-amber-700" />
-              <span className="font-semibold text-xs text-slate-900 uppercase tracking-wider">
-                Demo Accounts (1-Click Sign In)
-              </span>
-            </div>
-            <DemoBadge />
-          </div>
-          <p className="text-[11px] text-slate-500 mb-3">
-            Select any seeded profile to sign in immediately without typing credentials:
+      {/* Full-screen atlas behind the form */}
+      <div className="fixed inset-0 top-[52px]">
+        <Atlas data={data} mode="hero" interactive={false} />
+      </div>
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0"
+        style={{
+          background:
+            'linear-gradient(270deg, rgb(var(--m-bg) / 0.94) 0%, rgb(var(--m-bg) / 0.75) 38%, rgb(var(--m-bg) / 0.15) 70%)',
+        }}
+      />
+
+      <main className="relative z-10 mx-auto flex min-h-screen max-w-7xl items-center px-4 pb-10 pt-[76px] sm:px-6">
+        {/* Left caption (desktop) */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.4, delay: 0.1 }}
+          className="hidden flex-1 self-end pb-6 pr-10 lg:block"
+        >
+          <p className="m-label">Live network</p>
+          <p className="mt-2 max-w-sm font-display text-2xl leading-snug text-m-ink">
+            Alumni mentors across{' '}
+            <span className="font-data text-m-teal">{data?.totals.mentorCountries ?? '–'}</span> countries, linked to
+            students preparing their applications.
+          </p>
+          <p className="mt-2 text-xs text-m-muted">Arcs: our student community (Pakistan) to mentor host countries.</p>
+        </motion.div>
+
+        {/* Form panel */}
+        <motion.section
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: EASE }}
+          aria-labelledby="login-title"
+          className="m-panel m-ticks w-full max-w-[440px] bg-m-panel/[0.96] p-6 shadow-modal sm:p-8 lg:ml-auto"
+        >
+          <h1 id="login-title" className="font-display text-3xl font-medium tracking-tight text-m-ink">
+            Welcome back
+          </h1>
+          <p className="mt-1.5 text-sm text-m-body">
+            New here?{' '}
+            <Link to="/signup" className="m-focus rounded font-semibold text-m-teal hover:underline">
+              Create a student or mentor account
+            </Link>
           </p>
 
-          <div className="space-y-2">
-            <button
-              type="button"
-              onClick={() => handleDemoClick('student.ahmed@demo.com', 'Demo1234')}
-              className="w-full text-left p-2.5 rounded-lg bg-campus-canvas hover:bg-campus-subtle border border-campus-border hover:border-forest-700/40 flex items-center justify-between transition-colors group"
-            >
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-semibold text-xs text-slate-900 group-hover:text-forest-900">
-                    Ahmed Khan
-                  </span>
-                  <span className="text-[10px] bg-forest-50 text-forest-900 border border-forest-200 font-semibold px-1.5 py-0.5 rounded">
-                    Student
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  CS @ FAST-NUCES · GPA 3.60 · Germany / Canada
-                </p>
-              </div>
-              <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-forest-900 transition-colors" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleDemoClick('student.fatima@demo.com', 'Demo1234')}
-              className="w-full text-left p-2.5 rounded-lg bg-campus-canvas hover:bg-campus-subtle border border-campus-border hover:border-forest-700/40 flex items-center justify-between transition-colors group"
-            >
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-semibold text-xs text-slate-900 group-hover:text-forest-900">
-                    Dr. Fatima Zahra
-                  </span>
-                  <span className="text-[10px] bg-forest-50 text-forest-900 border border-forest-200 font-semibold px-1.5 py-0.5 rounded">
-                    Student
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Medicine @ KEMU · GPA 3.90 · UK Chevening Track
-                </p>
-              </div>
-              <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-forest-900 transition-colors" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleDemoClick('student.ali@demo.com', 'Demo1234')}
-              className="w-full text-left p-2.5 rounded-lg bg-campus-canvas hover:bg-campus-subtle border border-campus-border hover:border-forest-700/40 flex items-center justify-between transition-colors group"
-            >
-              <div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="font-semibold text-xs text-slate-900 group-hover:text-forest-900">
-                    Ali Raza
-                  </span>
-                  <span className="text-[10px] bg-forest-50 text-forest-900 border border-forest-200 font-semibold px-1.5 py-0.5 rounded">
-                    Student
-                  </span>
-                  <span className="text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold px-1.5 py-0.5 rounded">
-                    0 Sessions Booked
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Business @ IBA · GPA 3.10 · Ideal for 1st Free Call demo
-                </p>
-              </div>
-              <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-forest-900 transition-colors" />
-            </button>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => handleDemoClick('mentor.sara@demo.com', 'Demo1234')}
-                className="text-left p-2.5 rounded-lg bg-campus-canvas hover:bg-campus-subtle border border-campus-border hover:border-forest-700/40 flex items-center justify-between transition-colors group"
-              >
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-semibold text-xs text-slate-900 group-hover:text-forest-900">
-                      Sara Chen
-                    </span>
-                    <span className="text-[10px] bg-slate-100 text-slate-800 border border-slate-200 font-semibold px-1.5 py-0.5 rounded">
-                      Mentor
-                    </span>
+          <form onSubmit={handleLogin} className="mt-6 space-y-4" noValidate={false}>
+            <AnimatePresence>
+              {error && (
+                <motion.div
+                  role="alert"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.18 }}
+                  className="overflow-hidden"
+                >
+                  <div className="flex items-center gap-2 rounded-lg border border-m-coral/40 bg-m-coral/10 p-3 text-xs text-m-coral">
+                    <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
+                    <span id="login-error">{error}</span>
                   </div>
-                  <p className="text-[10px] text-slate-500 mt-0.5">DAAD Scholar @ TU Berlin</p>
-                </div>
-                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-forest-900" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleDemoClick('mentor.hassan@demo.com', 'Demo1234')}
-                className="text-left p-2.5 rounded-lg bg-campus-canvas hover:bg-campus-subtle border border-campus-border hover:border-forest-700/40 flex items-center justify-between transition-colors group"
-              >
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-semibold text-xs text-slate-900 group-hover:text-forest-900">
-                      Hassan Tariq
-                    </span>
-                    <span className="text-[10px] bg-slate-100 text-slate-800 border border-slate-200 font-semibold px-1.5 py-0.5 rounded">
-                      Mentor
-                    </span>
-                  </div>
-                  <p className="text-[10px] text-slate-500 mt-0.5">Chevening Scholar @ LSE</p>
-                </div>
-                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-forest-900" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Standard Email/Password Form */}
-        <div className="bg-white py-6 px-5 sm:px-7 rounded-xl border border-campus-border shadow-xs">
-          <form onSubmit={handleLogin} className="space-y-4">
-            {error && (
-              <div className="p-3 bg-red-50 border border-red-200 text-red-800 rounded-lg text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Email address
-              </label>
+              <label htmlFor="email" className="mb-1.5 block text-xs font-semibold text-m-body">Email address</label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-m-muted" aria-hidden />
                 <input
+                  id="email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@demo.com"
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none transition-colors"
+                  placeholder="name@university.edu"
+                  aria-invalid={!!error}
+                  aria-describedby={error ? 'login-error' : undefined}
+                  className="m-input pl-9"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Password
-              </label>
+              <label htmlFor="password" className="mb-1.5 block text-xs font-semibold text-m-body">Password</label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-m-muted" aria-hidden />
                 <input
+                  id="password"
                   type="password"
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none transition-colors"
+                  placeholder="Your password"
+                  aria-invalid={!!error}
+                  aria-describedby={error ? 'login-error' : undefined}
+                  className="m-input pl-9"
                 />
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-2.5 px-4 bg-forest-900 hover:bg-forest-950 text-white font-semibold text-xs rounded-lg flex items-center justify-center gap-2 transition-colors disabled:opacity-75"
-            >
-              {loading ? (
+            <Button type="submit" size="lg" disabled={loading || success} className="w-full">
+              {success ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
-                  <span>Signing in...</span>
+                  <SuccessCheck className="h-5 w-5" />
+                  <span>Signed in</span>
+                </>
+              ) : loading && !pendingDemo ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+                  <span>Signing in…</span>
                 </>
               ) : (
                 <>
-                  <span>Sign In</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>Sign in</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden />
                 </>
               )}
-            </button>
+            </Button>
+            <p className="sr-only" aria-live="polite">{success ? 'Signed in. Redirecting.' : ''}</p>
           </form>
-        </div>
-      </div>
+
+          {/* Demo accounts */}
+          <div className="mt-7">
+            <div className="flex items-center gap-3">
+              <span className="h-px flex-1 bg-m-line" aria-hidden />
+              <span className="m-label">or use a demo account</span>
+              <span className="h-px flex-1 bg-m-line" aria-hidden />
+            </div>
+            <div className="mt-3 flex items-center justify-between">
+              <p className="text-[11px] text-m-muted">
+                One click. Password <span className="font-data text-m-body">{DEMO_PASSWORD}</span>
+              </p>
+              <DemoTag />
+            </div>
+
+            <ul className="mt-2.5 space-y-1.5">
+              {DEMO_ACCOUNTS.map((a, i) => {
+                const busy = pendingDemo === a.email;
+                return (
+                  <motion.li
+                    key={a.email}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2, delay: 0.12 + i * 0.04, ease: EASE }}
+                  >
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => handleDemoClick(a.email)}
+                      disabled={loading || success}
+                      aria-label={`Sign in as ${a.name}, ${a.role} (demo)`}
+                      className="m-focus group flex w-full items-center gap-3 rounded-lg border border-m-line bg-m-raised/50 px-3 py-2 text-left transition-colors duration-150 hover:border-m-line-strong hover:bg-m-raised disabled:opacity-60"
+                    >
+                      <span
+                        aria-hidden
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-m-line bg-m-panel font-data text-[11px] text-m-body"
+                      >
+                        {a.name.replace('Dr. ', '').split(' ').map((p) => p[0]).join('').slice(0, 2)}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-2">
+                          <span className="truncate text-[13px] font-semibold text-m-ink">{a.name}</span>
+                          <span className={`rounded border px-1.5 text-[10px] font-semibold uppercase tracking-wider ${ROLE_TONE[a.role]}`}>
+                            {a.role}
+                          </span>
+                        </span>
+                        <span className="block truncate text-[11px] text-m-muted">{a.note}</span>
+                      </span>
+                      {busy && success ? (
+                        <SuccessCheck className="h-4 w-4 text-m-teal" />
+                      ) : busy ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-m-teal motion-reduce:animate-none" aria-hidden />
+                      ) : (
+                        <ChevronRight className="h-4 w-4 text-m-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-m-teal" aria-hidden />
+                      )}
+                    </motion.button>
+                  </motion.li>
+                );
+              })}
+            </ul>
+          </div>
+        </motion.section>
+      </main>
     </div>
   );
 }

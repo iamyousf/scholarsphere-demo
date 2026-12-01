@@ -1,246 +1,313 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
-  GraduationCap,
-  Sparkles,
-  Video,
-  ShieldCheck,
   ArrowRight,
-  FlaskConical,
-  BookOpen,
-  Users
+  CalendarClock,
+  Gauge,
+  GraduationCap,
+  MessagesSquare,
+  ShieldCheck,
+  MapPin,
 } from 'lucide-react';
-import api from '../services/api';
+import Atlas from '../components/atlas/Atlas';
+import StatsStrip from '../components/atlas/StatsStrip';
+import { useAtlasData } from '../components/atlas/atlasData';
+import PublicTopBar from '../components/meridian/PublicTopBar';
+import { Button, DemoTag, EASE, Reveal, Wordmark } from '../components/meridian';
+
+const rise = (delay = 0) => ({
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.24, delay, ease: EASE },
+});
 
 export default function LandingPage() {
-  const [stats, setStats] = useState({
-    students_count: 60,
-    mentors_count: 50,
-    scholarships_count: 40,
-    countries_count: 10,
-    total_sessions_count: 140,
-    success_rate_percent: 94
-  });
+  const { data, loading } = useAtlasData();
+  const [activeCountry, setActiveCountry] = useState(null);
 
-  useEffect(() => {
-    async function loadStats() {
-      try {
-        const res = await api.get('/stats/overview');
-        setStats(res.data);
-      } catch (e) {
-        console.error('Failed to load stats:', e);
-      }
-    }
-    loadStats();
-  }, []);
+  const liveCountries = (data?.countries || [])
+    .filter((c) => c.open + c.closingSoon + c.upcoming > 0)
+    .sort((a, b) => b.scholarships.length - a.scholarships.length);
+  const openTotal = data ? data.totals.open + data.totals.closingSoon : null;
 
   return (
-    <div className="min-h-screen bg-campus-canvas flex flex-col font-sans text-slate-900">
-      {/* Header */}
-      <header className="bg-white border-b border-campus-border sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-forest-900 flex items-center justify-center text-white">
-              <GraduationCap className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="font-serif font-bold text-lg tracking-tight text-slate-900">
-                Scholar<span className="text-forest-800">Sphere</span>
-              </span>
-              <span className="hidden sm:inline-flex items-center gap-1 ml-2 text-[10px] font-semibold uppercase tracking-wider bg-amber-50 text-amber-800 px-2 py-0.5 rounded-full border border-amber-200">
-                <FlaskConical className="w-2.5 h-2.5" />
-                Academic Demo
-              </span>
-            </div>
-          </div>
+    <div data-theme="dark" className="meridian min-h-screen font-sans antialiased">
+      <PublicTopBar />
 
-          <div className="flex items-center gap-2.5">
-            <Link
-              to="/scholarships"
-              className="hidden sm:inline-block text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg transition-colors"
+      {/* ------------------------------------------------------------ Hero */}
+      <section className="relative flex min-h-[640px] h-[100svh] flex-col pt-[52px]" aria-labelledby="hero-title">
+        <div className="absolute inset-0 top-[52px]">
+          <Atlas data={data} mode="hero" active={activeCountry} onDismiss={() => setActiveCountry(null)} />
+        </div>
+
+        {/* Neutral scrims keep text off the animated map (DESIGN.md §8) */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(90deg, rgb(var(--m-bg)) 0%, rgb(var(--m-bg) / 0.88) 34%, rgb(var(--m-bg) / 0) 62%)',
+          }}
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-40"
+          style={{ background: 'linear-gradient(0deg, rgb(var(--m-bg)) 10%, rgb(var(--m-bg) / 0) 100%)' }}
+        />
+
+        <div className="pointer-events-none relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center px-4 sm:px-6">
+          <div className="pointer-events-auto max-w-xl py-10">
+            <motion.p {...rise(0)} className="inline-flex items-center gap-2 rounded-full border border-m-line bg-m-panel/90 px-3 py-1 text-xs text-m-body">
+              <span className="relative flex h-2 w-2" aria-hidden>
+                <span className="absolute inline-flex h-full w-full rounded-full bg-m-gold opacity-60 animate-ping motion-reduce:hidden" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-m-gold" />
+              </span>
+              {openTotal == null ? (
+                <span className="m-skeleton inline-block h-3 w-48" />
+              ) : (
+                <span>
+                  <span className="font-data text-m-ink">{openTotal}</span> scholarships accepting applications in{' '}
+                  <span className="font-data text-m-ink">{data.stats?.countries_count ?? liveCountries.length}</span> countries
+                </span>
+              )}
+            </motion.p>
+
+            <motion.h1
+              id="hero-title"
+              {...rise(0.05)}
+              className="mt-5 font-display text-[2.6rem] leading-[1.04] font-medium tracking-tight text-m-ink sm:text-6xl"
             >
-              Browse Scholarships
-            </Link>
-            <Link
-              to="/login"
-              className="text-xs font-semibold text-slate-700 hover:text-forest-900 px-3.5 py-2 rounded-lg border border-campus-border bg-white transition-colors"
-            >
-              Sign In
-            </Link>
-            <Link
-              to="/signup"
-              className="text-xs font-semibold text-white bg-forest-900 hover:bg-forest-950 px-4 py-2 rounded-lg transition-colors"
-            >
-              Get Started
-            </Link>
+              Find the funding.
+              <br />
+              <span className="text-m-teal">Meet the people who won it.</span>
+            </motion.h1>
+
+            <motion.p {...rise(0.1)} className="mt-5 max-w-lg text-[15px] leading-relaxed text-m-body">
+              ScholarSphere scores international scholarships against your profile, explains every point of the
+              match, and connects you with alumni who hold DAAD, Chevening, Fulbright and Erasmus Mundus awards.
+            </motion.p>
+
+            <motion.div {...rise(0.15)} className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Button to="/login" size="lg">
+                Try the demo
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Button>
+              <Button to="/scholarships" variant="secondary" size="lg">
+                Browse scholarships
+              </Button>
+            </motion.div>
+
+            {/* Keyboard / screen-reader access to the map's country data */}
+            {liveCountries.length > 0 && (
+              <motion.div {...rise(0.2)} className="mt-9">
+                <p id="country-list-label" className="m-label">Explore by country</p>
+                <ul aria-labelledby="country-list-label" className="mt-2.5 flex flex-wrap gap-1.5">
+                  {liveCountries.map((c) => {
+                    const on = activeCountry === c.name;
+                    return (
+                      <li key={c.name}>
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => setActiveCountry(on ? null : c.name)}
+                          onMouseEnter={() => setActiveCountry(c.name)}
+                          className={`m-focus inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors duration-150 ${
+                            on
+                              ? 'border-m-teal/60 bg-m-teal/10 text-m-ink'
+                              : 'border-m-line bg-m-panel/90 text-m-body hover:border-m-line-strong hover:text-m-ink'
+                          }`}
+                        >
+                          <span
+                            aria-hidden
+                            className={`h-1.5 w-1.5 rounded-full ${c.closingSoon > 0 ? 'bg-m-coral' : 'bg-m-gold'}`}
+                          />
+                          {c.name}
+                          <span className="font-data text-m-muted">{c.scholarships.length}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </motion.div>
+            )}
           </div>
         </div>
-      </header>
 
-      {/* Hero Section */}
-      <section className="bg-white border-b border-campus-border py-14 sm:py-20">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center animate-page-enter motion-reduce:animate-none">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-forest-50 border border-forest-200 text-forest-900 text-xs font-semibold mb-6">
-            <BookOpen className="w-3.5 h-3.5 text-forest-800" />
-            <span>Explainable Scholarship Matching · Verified Alumni Mentorship</span>
-          </div>
-
-          <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-slate-900 tracking-tight leading-[1.15]">
-            Discover funded scholarships.
-            <br className="hidden sm:block" />
-            <span className="text-forest-900">Prepare with scholars who won them.</span>
-          </h1>
-
-          <p className="mt-5 text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            ScholarSphere connects ambitious international applicants with transparent eligibility scoring and 1:1 guidance from DAAD, Chevening, Fulbright, and Erasmus Mundus alumni mentors.
-          </p>
-
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link
-              to="/login"
-              className="w-full sm:w-auto px-6 py-3 bg-forest-900 hover:bg-forest-950 text-white font-semibold text-sm rounded-lg flex items-center justify-center gap-2 transition-colors"
-            >
-              <span>Explore Demo (1-Click Sign In)</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              to="/signup"
-              className="w-full sm:w-auto px-6 py-3 bg-campus-subtle hover:bg-campus-muted border border-campus-border text-slate-800 font-semibold text-sm rounded-lg transition-colors"
-            >
-              Create Account
-            </Link>
-          </div>
-
-          <div className="mt-7 inline-flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-lg px-4 py-2 text-xs text-amber-900">
-            <FlaskConical className="w-3.5 h-3.5 text-amber-700 flex-shrink-0" />
-            <span>
-              <strong>Demo Environment:</strong> Pre-populated with {stats.students_count} demo students, {stats.mentors_count} demo mentors, and {stats.scholarships_count} international scholarships.
-            </span>
-          </div>
+        {/* Legend */}
+        <div className="pointer-events-none relative z-10 mx-auto hidden w-full max-w-7xl justify-end px-6 pb-3 md:flex">
+          <MapLegend />
         </div>
+
+        <StatsStrip data={data} loading={loading} className="relative z-10" />
       </section>
 
-      {/* Institutional Stats Bar */}
-      <section className="bg-campus-subtle border-b border-campus-border py-10">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-            <div className="bg-white rounded-xl border border-campus-border p-4">
-              <div className="font-serif text-2xl sm:text-3xl font-semibold text-forest-900 tabular-nums">
-                {stats.students_count}+
-              </div>
-              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-1">
-                Student Profiles
-              </p>
-            </div>
-            <div className="bg-white rounded-xl border border-campus-border p-4">
-              <div className="font-serif text-2xl sm:text-3xl font-semibold text-forest-900 tabular-nums">
-                {stats.mentors_count}+
-              </div>
-              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-1">
-                Alumni Mentors
-              </p>
-            </div>
-            <div className="bg-white rounded-xl border border-campus-border p-4">
-              <div className="font-serif text-2xl sm:text-3xl font-semibold text-forest-900 tabular-nums">
-                {stats.scholarships_count}+
-              </div>
-              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-1">
-                Curated Scholarships
-              </p>
-            </div>
-            <div className="bg-white rounded-xl border border-campus-border p-4">
-              <div className="font-serif text-2xl sm:text-3xl font-semibold text-forest-900 tabular-nums">
-                {stats.countries_count}
-              </div>
-              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-1">
-                Host Countries
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Core Pillars */}
-      <section className="py-14 bg-campus-canvas">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-slate-900">
-              Built for Serious Applicants
+      {/* ---------------------------------------------------- How it works */}
+      <section className="border-t border-m-line" aria-labelledby="how-title">
+        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+          <Reveal>
+            <p className="m-label">How it works</p>
+            <h2 id="how-title" className="mt-2 max-w-2xl font-display text-3xl font-medium tracking-tight text-m-ink sm:text-4xl">
+              A clear path from shortlist to application.
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 mt-2">
-              Transparent eligibility scoring paired with structured mentorship workflows.
-            </p>
-          </div>
+          </Reveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="bg-white rounded-xl p-6 border border-campus-border shadow-xs space-y-3">
-              <div className="w-10 h-10 rounded-lg bg-forest-50 border border-forest-200 text-forest-900 flex items-center justify-center">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <h3 className="font-serif font-semibold text-base text-slate-900">Explainable Match Scoring</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Every scholarship is scored 0–100 across field of study (+30), preferred country (+25), GPA (+20), degree level (+15), and funding coverage (+10).
-              </p>
-            </div>
-
-            <div className="bg-white rounded-xl p-6 border border-campus-border shadow-xs space-y-3">
-              <div className="w-10 h-10 rounded-lg bg-campus-subtle border border-campus-border text-slate-800 flex items-center justify-center">
-                <Video className="w-5 h-5" />
-              </div>
-              <h3 className="font-serif font-semibold text-base text-slate-900">First Strategy Call Free</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Connect with an alumnus mentor and schedule your initial 1:1 consultation at zero cost, enforced automatically by the backend eligibility rule.
-              </p>
-            </div>
-
-            <div className="bg-white rounded-xl p-6 border border-campus-border shadow-xs space-y-3">
-              <div className="w-10 h-10 rounded-lg bg-forest-50 border border-forest-200 text-forest-900 flex items-center justify-center">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <h3 className="font-serif font-semibold text-base text-slate-900">Verified Mentorship Reviews</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Reviews are restricted strictly to students with completed sessions, fueling transparent Feedback Verified trust indicators.
-              </p>
-            </div>
+          <div className="mt-12 grid gap-4 md:grid-cols-3">
+            {[
+              {
+                icon: Gauge,
+                tone: 'text-m-gold',
+                title: 'Matches you can read',
+                body: 'Each scholarship gets a 0–100 score against your profile, and every point is explained: field +30, country +25, GPA +20, degree +15, full funding +10.',
+              },
+              {
+                icon: MessagesSquare,
+                tone: 'text-m-teal',
+                title: 'Alumni who have been there',
+                body: 'Connect with mentors who hold the scholarship you want. Your first live call with any mentor is free.',
+              },
+              {
+                icon: ShieldCheck,
+                tone: 'text-m-teal',
+                title: 'Trust you can check',
+                body: 'Only students with a completed session can review a mentor. "Feedback Verified" needs 5+ real reviews averaging 4.3+ and no upheld complaints.',
+              },
+            ].map((f, i) => (
+              <Reveal key={f.title} delay={i * 0.05}>
+                <motion.article
+                  whileHover={{ y: -2 }}
+                  transition={{ duration: 0.18 }}
+                  className="m-panel m-ticks h-full p-6 transition-colors duration-150 hover:border-m-line-strong"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="font-data text-xs text-m-muted">0{i + 1}</span>
+                    <f.icon className={`h-5 w-5 ${f.tone}`} strokeWidth={1.75} aria-hidden />
+                  </div>
+                  <h3 className="mt-5 text-[17px] font-semibold text-m-ink">{f.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-m-body">{f.body}</p>
+                </motion.article>
+              </Reveal>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Bottom CTA */}
-      <section className="py-12 bg-white border-t border-campus-border">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center space-y-4">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-forest-900">
-            <Users className="w-4 h-4" />
-            <span>Ready to evaluate the platform?</span>
-          </div>
-          <h3 className="font-serif text-xl sm:text-2xl font-semibold text-slate-900">
-            Test student and mentor workflows with 1-click demo accounts
-          </h3>
-          <div>
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-forest-900 hover:bg-forest-950 text-white font-semibold text-xs rounded-lg transition-colors"
-            >
-              <span>Open Demo Sign In</span>
-              <ArrowRight className="w-4 h-4" />
+      {/* ------------------------------------------------- Real deadlines */}
+      <section className="border-t border-m-line" aria-labelledby="deadline-title">
+        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+          <Reveal className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <p className="m-label">Next deadlines</p>
+              <h2 id="deadline-title" className="mt-2 font-display text-3xl font-medium tracking-tight text-m-ink sm:text-4xl">
+                Real dates, from official sources.
+              </h2>
+            </div>
+            <Link to="/scholarships" className="m-focus inline-flex items-center gap-1.5 rounded-md text-sm font-semibold text-m-teal hover:underline">
+              All scholarships <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
+          </Reveal>
+
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
+            {loading &&
+              [0, 1, 2].map((i) => <div key={i} className="m-skeleton h-72 rounded-xl" />)}
+            {!loading &&
+              (data?.closingSoon || []).slice(0, 3).map((s, i) => <DeadlineCard key={s.id} s={s} i={i} />)}
           </div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="mt-auto bg-slate-900 text-slate-400 text-xs py-7 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <GraduationCap className="w-4 h-4 text-emerald-400" />
-            <span className="font-serif font-semibold text-white text-sm">ScholarSphere</span>
-            <span className="text-[11px] text-slate-500">· Final Year Project Demonstration</span>
-          </div>
-          <p className="text-[11px]">
-            Academic discovery & mentorship marketplace · Payments simulated in demo mode.
+      {/* ----------------------------------------------------- Demo note */}
+      <section className="border-t border-m-line">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+          <Reveal className="m-panel flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <DemoTag className="mt-0.5" />
+              <p className="max-w-2xl text-sm leading-relaxed text-m-body">
+                This is a university final-year project demo. Mentor and student profiles, reviews and service
+                requests marked <span className="font-semibold text-m-demo">Demo</span> are seeded sample data.
+                Scholarships link to their official program pages.
+              </p>
+            </div>
+            <Button to="/login" variant="secondary">
+              Use a demo account
+            </Button>
+          </Reveal>
+        </div>
+      </section>
+
+      <footer className="border-t border-m-line">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-xs text-m-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <Wordmark />
+          <nav aria-label="Footer" className="flex gap-5">
+            <Link className="m-focus rounded hover:text-m-ink" to="/scholarships">Scholarships</Link>
+            <Link className="m-focus rounded hover:text-m-ink" to="/mentors">Mentors</Link>
+            <Link className="m-focus rounded hover:text-m-ink" to="/login">Sign in</Link>
+          </nav>
+          <p className="inline-flex items-center gap-1.5">
+            <GraduationCap className="h-3.5 w-3.5" aria-hidden /> Final Year Project demonstration
           </p>
         </div>
       </footer>
     </div>
+  );
+}
+
+export function MapLegend({ className = '' }) {
+  return (
+    <div className={`m-panel bg-m-panel/90 px-3 py-2 text-[11px] text-m-body ${className}`}>
+      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-m-gold" aria-hidden />Open scholarships</li>
+        <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-m-coral" aria-hidden />Closing within 30 days</li>
+        <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full border border-m-gold" aria-hidden />Upcoming</li>
+        <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-m-teal" aria-hidden />Alumni mentors</li>
+        <li className="flex items-center gap-1.5">
+          <span className="h-px w-4 bg-m-teal" aria-hidden />
+          Arcs: our student community (Pakistan) to mentor host countries
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+function DeadlineCard({ s, i }) {
+  const closing = s.deadline_status === 'closing_soon';
+  const date = new Date(s.deadline).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return (
+    <Reveal delay={i * 0.05}>
+      <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.18 }} className="h-full">
+        <Link
+          to={`/scholarships/${s.id}`}
+          className="m-focus group flex h-full flex-col overflow-hidden rounded-xl border border-m-line bg-m-panel transition-colors duration-150 hover:border-m-line-strong"
+        >
+          <div className="relative h-36 overflow-hidden bg-m-raised">
+            {s.image_url && (
+              <img
+                src={s.image_url}
+                alt=""
+                loading="lazy"
+                className="h-full w-full object-cover opacity-80 grayscale-[35%] transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
+              />
+            )}
+            <div aria-hidden className="absolute inset-0" style={{ background: 'linear-gradient(0deg, rgb(var(--m-panel)) 0%, rgb(var(--m-panel) / 0.1) 70%)' }} />
+            <span
+              className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                closing ? 'border-m-coral/50 bg-m-bg/85 text-m-coral' : 'border-m-gold/50 bg-m-bg/85 text-m-gold'
+              }`}
+            >
+              <CalendarClock className="h-3 w-3" aria-hidden />
+              <span className="font-data">{s.days_remaining}</span> days left
+            </span>
+          </div>
+          <div className="flex flex-1 flex-col p-4">
+            <h3 className="text-[15px] font-semibold leading-snug text-m-ink group-hover:text-m-teal">{s.title}</h3>
+            <p className="mt-1 text-xs text-m-muted">{s.provider}</p>
+            <div className="mt-auto flex items-center justify-between pt-4 text-xs text-m-body">
+              <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" aria-hidden />{s.country}</span>
+              <span>Deadline <span className="font-data text-m-gold">{date}</span></span>
+            </div>
+          </div>
+        </Link>
+      </motion.div>
+    </Reveal>
   );
 }

@@ -1,55 +1,161 @@
-# ScholarSphere Design System — *Warm Campus Commons*
+# ScholarSphere Design System: *Meridian*
 
-> **Aesthetic Direction:** Serious, trustworthy, editorial academic commons — inspired by university research portals, Coursera catalog clarity, and clean LinkedIn-style scholarly profiles.  
-> **Non-Negotiables:** Zero purple/blue gradients, zero `backdrop-blur` glassmorphism, zero UI emoji icons, zero heavy drop shadows.
+> **Status:** Active (replaces *Warm Campus Commons*). Rollout runs screen by screen on `feature/ui-redesign`.
+> **Direction:** A calm night atlas for students. A dark charcoal canvas, hairline panels, and a living world map show where scholarships open and where alumni mentors are. It should feel like a precise, trustworthy instrument, not a game and not an alarm console.
+> **Origin:** The mood (dark base, thin borders, soft glow, live map, KPI strip) was inspired by a futuristic "operations center" reference. The layout, wording, colors, iconography and branding here are original. We avoid that reference's crimson-alert language, 3D city scenes and dense telemetry tables on purpose.
 
 ---
 
-## 1. Color Palette
+## 1. Principles
 
-| Token / Role | Hex | Tailwind Usage | Purpose |
+1. **Content first.** The map is atmosphere and orientation. It never sits behind body text at full strength, and it never competes with a form or a list.
+2. **Honest signals.** Every number comes from the database. Countdowns use real deadlines. We don't invent urgency, scarcity or social proof. Seeded records always carry a **Demo** label.
+3. **Quiet motion.** Motion confirms an action or reveals structure. It must be under 250ms for UI, slow and ambient for the map, and fully removable with `prefers-reduced-motion`.
+4. **Readable everywhere.** Every text/background pair meets WCAG AA. There is a full light mode for long reading.
+
+---
+
+## 2. Color tokens
+
+Tokens live as CSS variables in `frontend/src/index.css` (`[data-theme="dark"]` / `[data-theme="light"]`). Tailwind exposes them under the `m-*` color namespace (e.g. `bg-m-bg`, `text-m-ink`, `border-m-line`). Use the token, never a raw hex.
+
+| Token | Dark (default) | Light (reading) | Role |
 | :--- | :--- | :--- | :--- |
-| **Canvas (Page)** | `#FAF9F6` | `bg-campus-canvas` (`bg-[#FAF9F6]`) | Warm stone/ivory page background |
-| **Surface (Card)** | `#FFFFFF` | `bg-white` | Primary content cards, forms, modals |
-| **Subtle Surface** | `#F4F2EC` | `bg-campus-subtle` | Secondary panels, table headers, input backgrounds |
-| **Hairline Border** | `#E5E3DC` | `border-campus-border` | Crisp `1px` borders across cards, dividers, inputs |
-| **Primary Accent (Forest)** | `#14532D` | `bg-forest-900` / `text-forest-900` | Primary CTAs, active nav indicators, headings accent |
-| **Forest Hover** | `#0F3F22` | `hover:bg-forest-950` | Button hover state |
-| **Forest Tint** | `#ECFDF5` | `bg-emerald-50` / `border-emerald-200` | High-match, 1st call free, verified feedback, success |
-| **Charcoal Ink** | `#111827` | `text-ink-900` (`text-slate-900`) | Primary headings and card titles |
-| **Slate Body** | `#334155` | `text-slate-700` | Body copy and descriptions |
-| **Muted Metadata** | `#64748B` | `text-slate-500` | Dates, counts, secondary labels |
-| **Warm Amber (Urgency/Demo)** | `#92400E` / `#FFFBEB` | `bg-amber-50 border-amber-200 text-amber-800` | Closing soon badges, pending states, `Demo` markers |
-| **Crimson (Error/Declined)** | `#991B1B` / `#FEF2F2` | `bg-red-50 border-red-200 text-red-800` | Validation errors, declined requests |
+| `m-bg` | `#0D1114` | `#F6F5F1` | Page canvas |
+| `m-panel` | `#151A1E` | `#FFFFFF` | Cards, panels, modals |
+| `m-raised` | `#1C2227` | `#EEEDE8` | Inputs, hovered rows, nested tiles |
+| `m-line` | `#262E34` | `#E2E0D9` | 1px hairline borders |
+| `m-line-strong` | `#36404A` | `#C9C6BD` | Hover / focus-adjacent borders |
+| `m-ink` | `#E9EDEF` | `#12171A` | Headings, primary text |
+| `m-body` | `#B4BEC5` | `#3B464E` | Body copy |
+| `m-muted` | `#8A959D` | `#5D6870` | Metadata, labels |
+| `m-teal` | `#3DD6C3` | `#0E7268` | **Mentors, verified, primary action** |
+| `m-gold` | `#E9B949` | `#8A5800` | **Deadlines, dates, application windows** |
+| `m-coral` | `#FF8466` | `#B23A22` | **Closing soon** (< 30 days), destructive |
+| `m-demo` | `#C9A86A` | `#7A5A1E` | Demo label text (with a dashed border) |
+
+**Accent meaning stays fixed:** teal is people and trust, gold is time, coral is "closing soon / needs attention". Don't use an accent for decoration only.
+
+**Glow:** accents may cast a soft glow (`shadow-glow-teal` etc., e.g. `0 0 0 1px rgb(teal/.25), 0 0 24px -6px rgb(teal/.45)`). Glow goes on focus states, live markers and the single primary CTA in view. It's never on body cards.
+
+**Banned:** purple/indigo gradients, `backdrop-blur` / glassmorphism, emoji as icons, heavy drop shadows, red "alarm" styling for non-errors.
+
+### Measured contrast (WCAG 2.1)
+| Pair | Dark | Light |
+| :--- | :--- | :--- |
+| ink / bg | 16.1 | 16.6 |
+| body / panel | 9.3 | 9.7 |
+| muted / raised (worst case) | 5.25 | 5.2 |
+| teal / panel | 9.7 | 5.8 |
+| gold / panel | 9.6 | 6.0 |
+| coral / panel | 7.3 | 6.0 |
+| bg-colored text on teal button | 10.5 | (white on `#0E7268`) 5.8 |
+
+All pairs pass AA for normal text (≥ 4.5:1).
 
 ---
 
-## 2. Typography
+## 3. Typography
 
-- **Editorial Serif Headings (`font-serif`):** `Source Serif 4`, Georgia, serif — used for page titles (`h1`), section titles (`h2`), landing hero display text, and scholarship/mentor profile names.
-- **UI & Body Sans (`font-sans`):** `Plus Jakarta Sans`, system-ui, sans-serif — used for navigation, body copy, form controls, buttons, and metadata.
-- **Numeric Precision (`tabular-nums`):** Applied to GPAs, match percentages, budgets, prices, review ratings, and deadline countdowns.
+| Role | Family | Use |
+| :--- | :--- | :--- |
+| Display (`font-display`) | **Fraunces** (opsz, 400–600), Georgia fallback | Page titles, hero lines, profile names. A refined, slightly soft serif that keeps the academic feel. |
+| UI / body (`font-sans`) | **Manrope** (400–700), system-ui fallback | Navigation, body copy, forms, buttons |
+| Data (`font-data`) | **JetBrains Mono** (400–600), ui-monospace fallback | GPAs, match %, counts, countdowns, prices. Always add `tabular-nums`. |
 
-### Type Scale
-- Hero Title: `text-3xl sm:text-5xl font-serif font-semibold tracking-tight leading-tight`
-- Page Title (`h1`): `text-xl sm:text-2xl font-serif font-semibold tracking-tight text-slate-900`
-- Section Title (`h2`): `text-sm font-semibold uppercase tracking-wider text-slate-500` or `text-base font-serif font-semibold text-slate-900`
-- Card Title (`h3`): `text-base font-serif font-semibold text-slate-900 leading-snug`
-- Body: `text-sm text-slate-700 leading-relaxed` (compact metadata `text-xs text-slate-500`)
-
----
-
-## 3. Elevation, Borders & Spacing
-
-- **Borders over Shadows:** Every card, input, dropdown, and modal uses a crisp `1px solid` border (`border-campus-border` / `border-slate-200`).
-- **Elevation Cap:** Cards sit flat or use subtle `shadow-xs` (`0 1px 2px rgba(17, 24, 39, 0.04)`). Hover states darken the border (`hover:border-forest-700/40` or `hover:border-slate-300`) rather than applying heavy floating shadows.
-- **Corner Radius:** `rounded-xl` (`12px`) for cards/modals, `rounded-lg` (`8px`) for buttons/inputs/alerts, `rounded-full` for avatars and status pills.
-- **Iconography:** Exclusively `lucide-react` stroke icons (`1.75` stroke weight). Zero emojis anywhere in the UI.
+Scale (mobile → desktop):
+- Hero: `font-display text-4xl sm:text-6xl font-medium tracking-tight leading-[1.05]`
+- Page title: `font-display text-2xl sm:text-3xl font-medium`
+- Section label: `text-[11px] font-semibold uppercase tracking-[0.14em] text-m-muted`
+- Card title: `text-[15px] font-semibold text-m-ink`
+- Body: `text-sm leading-relaxed text-m-body` (long reading pages: `text-base leading-7`)
+- Data: `font-data tabular-nums`
 
 ---
 
-## 4. Motion & Accessibility Policy
+## 4. Shape, borders, elevation
 
-- Subtle, purposeful transitions only (`150ms–200ms ease-out`) on button states, border hovers, accordion disclosures, and light `fadeSlideIn` page/card entry.
-- **Reduced Motion:** `index.css` includes a global `@media (prefers-reduced-motion: reduce)` rule, and animated elements include `motion-reduce:transition-none motion-reduce:transform-none motion-reduce:animate-none`.
-- **Keyboard & Touch Accessibility:** All dropdown menus use explicit click toggles + outside-click / Escape handling (never hover-only), with clear `focus-visible:ring-2 focus-visible:ring-forest-800` outlines.
+- Radii: `rounded-xl` (12px) for panels and modals, `rounded-lg` (8px) for inputs and buttons, `rounded-md` for tiles in dense strips, `rounded-full` for avatars, pills and rings.
+- Every panel has a 1px `border-m-line`. Hover moves to `border-m-line-strong`, plus an optional 2px lift.
+- Elevation comes from a lighter surface (`m-panel` → `m-raised`), not from shadows. Modals get a single soft shadow `0 24px 48px -24px rgb(0 0 0 / .6)` over a `bg-black/60` scrim (no blur).
+- Corner ticks: hero panels may use 6px "registration" corner marks in `m-line-strong`. They are the brand's original detail, used sparingly.
+- Icons: `lucide-react` only, 1.75 stroke, 16px in UI, 14px in dense tiles.
+
+---
+
+## 5. Signature elements
+
+### 5.1 Atlas (world map), `components/atlas/AtlasMap.jsx`
+- **Tech:** `d3-geo` (Natural Earth projection) + `topojson-client` + `world-atlas` 110m, drawn on a single `<canvas>` (no WebGL, no 3D). Lazy-loaded with `React.lazy`.
+- **Look:** land is a flat fill `#161C20` with `#222A30` country edges, plus a faint graticule. A "2.5D" lift comes from a 2px offset shadow layer of land under the fill. There's no relief texture.
+- **Markers:** each country with open scholarships gets a gold core dot and a pulsing ring (1 pulse / 2.8s). Coral ring if it has any closing-soon program. Teal dots mark mentor host countries.
+- **Arcs:** great-circle arcs from the student community hub (Pakistan, the home of all demo students) to each mentor host country. Width and brightness scale with mentor count. A small light "comet" travels each arc. The legend states exactly what the arcs mean.
+- **Scan sweep:** a soft vertical light band crosses the map once every ~45s (hero mode only), and never in calm or reduced-motion mode.
+- **Modes:**
+  - `hero` (landing, login): full brightness, arcs + comets, pulses, sweep.
+  - `calm` (signed-in backdrop): 35% opacity, a slow arc drift only, ~12fps, faint grid, ±6px parallax on pointer. No pulses, no sweep.
+  - `static`: a single frame. Used for `prefers-reduced-motion`, hidden tabs and offscreen states.
+- **Performance:** the frame rate is capped (30fps hero, 12fps calm). The loop pauses when offscreen (`IntersectionObserver`) or when the tab is hidden. DPR is capped at 2 (1.5 on phones). On viewports under 640px there are fewer arcs, no comets and no sweep.
+
+### 5.2 Callout card
+Hovering or focusing a country marker opens a compact panel next to it: country name, open / closing-soon / upcoming scholarship counts, the nearest deadline (gold, real date), mentor count, and up to 3 scholarship titles. Markers are also listed in an accessible, keyboard-focusable country list for screen-reader and keyboard users.
+
+### 5.3 Stats strip, `components/atlas/StatsStrip.jsx`
+A bottom bar of tiles. Each tile has a label, an animated counter (`font-data`, counts up once over 900ms, static under reduced motion) and an optional micro-sparkline.
+- Counts come from `GET /api/stats/overview`: students, mentors, scholarships, countries.
+- **Honesty rule:** `total_sessions_count` (padded server-side) and `success_rate_percent` (a constant) are **not displayed** until the API reports measured values.
+- Sparklines only appear where a real series exists. Today that's the deadlines-per-month curve for the next 12 months, derived from `GET /api/scholarships`. Time-series stats such as "students matched this week" need an additive API field. Until then those tiles are omitted, not faked.
+
+### 5.4 Top bar
+A 52px bar on `m-bg` with a bottom hairline: logo mark (an original meridian-ring glyph), wordmark, search (`/` focuses it), notifications bell with a count, a theme toggle and an avatar menu. Menus open on click and close on Escape or an outside click.
+
+---
+
+## 6. Motion (Framer Motion)
+
+| Pattern | Spec |
+| :--- | :--- |
+| Page transition | fade + 8px rise, 220ms, `[0.22, 1, 0.36, 1]` |
+| Button press | `whileTap={{ scale: 0.97 }}`, 120ms |
+| Card hover | `y: -2`, border to `m-line-strong`, 180ms |
+| Scroll reveal | `whileInView` fade + 12px rise, once, 240ms |
+| Staggered lists | 40ms stagger, max 8 items animated (the rest appear instantly) |
+| Tabs | shared `layoutId` underline, 200ms spring (stiffness 500, damping 40) |
+| Success | SVG checkmark path draw, 360ms. **No confetti.** |
+| Skeletons | `m-raised` blocks with a 1.4s shimmer (static under reduced motion) |
+
+Global rule: `MotionConfig reducedMotion="user"` wraps the app, and the CSS fallback in `index.css` kills keyframe animation under `prefers-reduced-motion`. The map renders `static`.
+
+---
+
+## 7. Engagement (honest)
+
+- Profile completion ring (computed from real profile fields) with one "next step" hint.
+- Application tracker with next-step hints from `tracker_status`.
+- Real deadline countdowns only (`days_remaining` from the API).
+- Social proof only from real counts. Phrasing stays literal ("50 alumni mentors", not "thousands").
+- Milestone badges for saved and applied scholarships come from real counts. The success animation is a checkmark.
+- Personal greeting by time of day plus "Continue where you left off", built from the last viewed scholarship or mentor kept in `localStorage`.
+- Empty states always suggest the next concrete action.
+
+---
+
+## 8. Accessibility checklist
+
+- A visible focus ring on everything interactive: `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m-teal focus-visible:ring-offset-2 focus-visible:ring-offset-m-bg`.
+- The map canvas is `aria-hidden`. Its information is duplicated in a keyboard-accessible country list and in the stats strip.
+- Forms: real `<label>`s, `aria-invalid` and `aria-describedby` for errors, and errors announced via `role="alert"`.
+- Target size ≥ 40px on touch. No hover-only affordances.
+- Text never sits directly on the animated map. It sits on panels (`m-panel` at ≥ 92% opacity), or the map is dimmed under it.
+
+---
+
+## 9. Rollout
+
+1. **Step 1 (this step):** tokens, fonts, atlas, stats strip, landing and login. Then stop for approval.
+2. **Step 2:** app shell (top bar, calm atlas backdrop, page transitions), student dashboard (scholarship radar, completion ring, tracker).
+3. **Step 3:** scholarship cards, browse, detail and saved.
+4. **Step 4:** mentor and student profiles (LinkedIn-style), marketplace.
+5. **Step 5:** mentor dashboard, bookings, live sessions, requests, notifications, queries, admin, messages, assistant, every modal. Then remove the legacy `campus-*` / `forest-*` tokens once nothing references them.
+
+During rollout, the legacy *Warm Campus Commons* tokens stay in `tailwind.config.js` so screens that haven't been redesigned keep working.

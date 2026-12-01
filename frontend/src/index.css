@@ -2,15 +2,125 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ------------------------------------------------------------------
+   Meridian design tokens (DESIGN.md §2). Stored as "R G B" triplets so
+   Tailwind's <alpha-value> works: bg-m-panel/90, border-m-teal/40 ...
+   Dark is the default. [data-theme] can be set on <html> or any subtree.
+------------------------------------------------------------------- */
+:root,
+[data-theme='dark'] {
+  --m-bg: 13 17 20;          /* #0D1114 */
+  --m-panel: 21 26 30;       /* #151A1E */
+  --m-raised: 28 34 39;      /* #1C2227 */
+  --m-line: 38 46 52;        /* #262E34 */
+  --m-line-strong: 54 64 74; /* #36404A */
+  --m-ink: 233 237 239;      /* #E9EDEF */
+  --m-body: 180 190 197;     /* #B4BEC5 */
+  --m-muted: 138 149 157;    /* #8A959D */
+  --m-teal: 61 214 195;      /* #3DD6C3 */
+  --m-gold: 233 185 73;      /* #E9B949 */
+  --m-coral: 255 132 102;    /* #FF8466 */
+  --m-demo: 201 168 106;     /* #C9A86A */
+  --m-on-accent: 13 17 20;   /* text on teal buttons */
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --m-bg: 246 245 241;       /* #F6F5F1 */
+  --m-panel: 255 255 255;
+  --m-raised: 238 237 232;   /* #EEEDE8 */
+  --m-line: 226 224 217;     /* #E2E0D9 */
+  --m-line-strong: 201 198 189;
+  --m-ink: 18 23 26;         /* #12171A */
+  --m-body: 59 70 78;        /* #3B464E */
+  --m-muted: 93 104 112;     /* #5D6870 */
+  --m-teal: 14 114 104;      /* #0E7268 */
+  --m-gold: 138 88 0;        /* #8A5800 */
+  --m-coral: 178 58 34;      /* #B23A22 */
+  --m-demo: 122 90 30;       /* #7A5A1E */
+  --m-on-accent: 255 255 255;
+  color-scheme: light;
+}
+
 @layer base {
   body {
     background-color: #FAF9F6;
     color: #111827;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: Manrope, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   }
 
   h1, h2, h3 {
     letter-spacing: -0.015em;
+  }
+
+  .font-display {
+    font-optical-sizing: auto;
+    font-variation-settings: 'SOFT' 30;
+  }
+
+  .font-data {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'zero' 0;
+  }
+}
+
+@layer components {
+  /* Surface that adopts the Meridian theme (used by redesigned screens). */
+  .meridian {
+    background-color: rgb(var(--m-bg));
+    color: rgb(var(--m-body));
+  }
+
+  .m-focus {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m-teal focus-visible:ring-offset-2 focus-visible:ring-offset-m-bg;
+  }
+
+  .m-panel {
+    @apply bg-m-panel border border-m-line rounded-xl;
+  }
+
+  .m-label {
+    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-m-muted;
+  }
+
+  .m-input {
+    @apply w-full rounded-lg border border-m-line bg-m-raised px-3 py-2.5 text-sm text-m-ink placeholder:text-m-muted
+      transition-colors duration-150 hover:border-m-line-strong
+      focus:outline-none focus:border-m-teal focus:ring-2 focus:ring-m-teal/30;
+  }
+
+  .m-skeleton {
+    background: linear-gradient(90deg, rgb(var(--m-raised)) 0%, rgb(var(--m-line)) 50%, rgb(var(--m-raised)) 100%);
+    background-size: 200% 100%;
+    @apply animate-shimmer rounded-md;
+  }
+
+  /* Registration corner ticks: Meridian's signature panel detail. */
+  .m-ticks {
+    position: relative;
+  }
+  .m-ticks::before,
+  .m-ticks::after {
+    content: '';
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-color: rgb(var(--m-line-strong));
+    pointer-events: none;
+  }
+  .m-ticks::before {
+    top: -1px;
+    left: -1px;
+    border-top-width: 1px;
+    border-left-width: 1px;
+    border-top-left-radius: 4px;
+  }
+  .m-ticks::after {
+    bottom: -1px;
+    right: -1px;
+    border-bottom-width: 1px;
+    border-right-width: 1px;
+    border-bottom-right-radius: 4px;
   }
 }
 
@@ -23,7 +133,6 @@
   }
 }
 
-/* Subtle custom scrollbar matching Warm Campus Commons */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -32,7 +141,7 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D6D3C9;
+  background: #A8A29E66;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
