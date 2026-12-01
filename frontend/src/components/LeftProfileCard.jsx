@@ -63,10 +63,14 @@ export default function LeftProfileCard() {
             <GraduationCap className="w-4 h-4 text-slate-400 mt-0.5" />
             <div>
               <p className="font-semibold text-slate-800">
-                {isStudent ? user.student_profile?.current_university : user.mentor_profile?.current_university || 'University not specified'}
+                {isStudent
+                  ? (user.student_profile?.university || 'University not specified')
+                  : (user.mentor_profile?.current_university || 'University not specified')}
               </p>
-              <p className="text-[11px] text-slate-500">
-                {isStudent ? `${user.student_profile?.field_of_interest} • ${user.student_profile?.degree_level}` : user.mentor_profile?.scholarship_they_hold}
+              <p className="text-[11px] text-slate-500 capitalize">
+                {isStudent
+                  ? `${user.student_profile?.field_of_study || 'Field not set'} • ${user.student_profile?.degree_level || 'degree'}`
+                  : user.mentor_profile?.scholarship_they_hold}
               </p>
             </div>
           </div>

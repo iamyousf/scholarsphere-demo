@@ -18,7 +18,7 @@ export default function Layout({ children, showColumns = true, fullWidth = false
             /* 3-Column LinkedIn Feed Layout */
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               {/* Left Column (narrow, 3 cols) */}
-              <aside className="hidden lg:block lg:col-span-3 sticky top-18">
+              <aside className="hidden lg:block lg:col-span-3 sticky top-16">
                 <LeftProfileCard />
               </aside>
 
@@ -28,7 +28,7 @@ export default function Layout({ children, showColumns = true, fullWidth = false
               </section>
 
               {/* Right Column (narrow, 3 cols) */}
-              <aside className="hidden lg:block lg:col-span-3 sticky top-18">
+              <aside className="hidden lg:block lg:col-span-3 sticky top-16">
                 <RightSuggestedCard />
               </aside>
             </div>

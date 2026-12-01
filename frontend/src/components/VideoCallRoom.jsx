@@ -9,6 +9,7 @@ const VideoCallRoom = ({ session, onLeaveCall }) => {
     const [duration, setDuration] = useState(0);
     const [error, setError] = useState('');
     const videoRef = useRef(null);
+    const streamRef = useRef(null);
 
     const otherUser = session?.mentor || session?.student || { name: 'Demo User', headline: 'Demo Headline' };
 
@@ -19,10 +20,13 @@ const VideoCallRoom = ({ session, onLeaveCall }) => {
             try {
                 const mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
                 if (isMounted) {
+                    streamRef.current = mediaStream;
                     setStream(mediaStream);
                     if (videoRef.current) {
                         videoRef.current.srcObject = mediaStream;
                     }
+                } else {
+                    mediaStream.getTracks().forEach(track => track.stop());
                 }
             } catch (err) {
                 if (isMounted) {
@@ -41,8 +45,9 @@ const VideoCallRoom = ({ session, onLeaveCall }) => {
         return () => {
             isMounted = false;
             clearInterval(timer);
-            if (stream) {
-                stream.getTracks().forEach(track => track.stop());
+            if (streamRef.current) {
+                streamRef.current.getTracks().forEach(track => track.stop());
+                streamRef.current = null;
             }
         };
     }, []);

@@ -34,7 +34,7 @@ const MyRequestsPage = () => {
             await api.post(`/service-requests/${reqId}/applications/${appId}/accept`);
             fetchRequests();
         } catch (error) {
-            alert(error.response?.data?.message || 'Error accepting application');
+            alert(error.response?.data?.error || error.response?.data?.message || 'Error accepting application');
         }
     };
 
@@ -43,7 +43,7 @@ const MyRequestsPage = () => {
             await api.post(`/service-requests/${reqId}/complete`);
             fetchRequests();
         } catch (error) {
-            alert(error.response?.data?.message || 'Error marking complete');
+            alert(error.response?.data?.error || error.response?.data?.message || 'Error marking complete');
         }
     };
 
@@ -60,7 +60,7 @@ const MyRequestsPage = () => {
                     <h1 className="text-2xl font-bold text-slate-900">My Service Requests</h1>
                     <p className="text-slate-600 mt-1">Manage your posted requests and mentor applications.</p>
                 </div>
-                <Link to="/requests/new" className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700">
+                <Link to="/post-request" className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700">
                     <Plus className="w-4 h-4 mr-2" /> Post New Request
                 </Link>
             </div>
@@ -70,7 +70,7 @@ const MyRequestsPage = () => {
             ) : requests.length === 0 ? (
                 <div className="text-center py-12 bg-white rounded-lg shadow-sm border border-slate-200">
                     <p className="text-slate-500 mb-4">You haven't posted any service requests yet.</p>
-                    <Link to="/requests/new" className="text-indigo-600 font-medium hover:underline">Post your first request</Link>
+                    <Link to="/post-request" className="text-indigo-600 font-medium hover:underline">Post your first request</Link>
                 </div>
             ) : (
                 <div className="space-y-4">

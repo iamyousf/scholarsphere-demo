@@ -187,6 +187,7 @@ router.get('/:id', async (req, res) => {
       rating: mentor.mentor_profile.rating,
       total_reviews: mentor.mentor_profile.total_reviews,
       response_time_hours: mentor.mentor_profile.response_time_hours,
+      service_categories: [...new Set(mentor.mentor_profile.services.map((s) => s.category))],
       services: mentor.mentor_profile.services,
       reviews: mentor.mentor_profile.reviews
     });

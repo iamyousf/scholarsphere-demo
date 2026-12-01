@@ -23,7 +23,7 @@ const ConnectModal = ({ isOpen, onClose, mentor, onSuccess }) => {
             onSuccess();
             onClose();
         } catch (err) {
-            setError(err.response?.data?.message || 'Failed to send connection request');
+            setError(err.response?.data?.error || err.response?.data?.message || 'Failed to send connection request');
         } finally {
             setLoading(false);
         }

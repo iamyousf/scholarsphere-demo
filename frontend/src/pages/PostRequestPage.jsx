@@ -45,7 +45,7 @@ const PostRequestPage = () => {
             });
             navigate('/my-requests');
         } catch (err) {
-            setError(err.response?.data?.message || 'Failed to post request. Please try again.');
+            setError(err.response?.data?.error || err.response?.data?.message || 'Failed to post request. Please try again.');
         } finally {
             setLoading(false);
         }

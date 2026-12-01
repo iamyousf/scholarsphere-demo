@@ -150,7 +150,10 @@ router.get('/my-applications', authenticate, requireRole('mentor'), async (req, 
           include: {
             student: {
               select: {
-                name: true
+                id: true,
+                name: true,
+                avatar_url: true,
+                avatar_seed: true
               }
             }
           }

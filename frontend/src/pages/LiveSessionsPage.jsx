@@ -41,7 +41,7 @@ export default function LiveSessionsPage() {
     return (
       <VideoCallRoom
         session={activeVideoCall}
-        onLeave={async () => {
+        onLeaveCall={async () => {
           try {
             await api.post(`/live-sessions/${activeVideoCall.id}/complete`);
           } catch (e) {
@@ -260,7 +260,7 @@ export default function LiveSessionsPage() {
                     </div>
                   )}
 
-                  {session.recording_url && (
+                  {(session.recording?.video_url || session.recording_url) && (
                     <div className="pt-2 border-t border-slate-100">
                       <button
                         onClick={() => setSelectedRecording(session)}
@@ -289,6 +289,13 @@ export default function LiveSessionsPage() {
         <RecordingPlayerModal
           isOpen={true}
           onClose={() => setSelectedRecording(null)}
+          recording={
+            selectedRecording.recording || {
+              video_url: selectedRecording.recording_url,
+              duration_minutes: selectedRecording.duration_minutes,
+              created_at: selectedRecording.scheduled_datetime
+            }
+          }
           session={selectedRecording}
         />
       )}

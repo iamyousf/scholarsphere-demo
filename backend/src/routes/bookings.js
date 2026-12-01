@@ -139,6 +139,7 @@ router.get('/mine', authenticate, requireRole('student'), async (req, res) => {
       mentor: {
         id: b.service.mentor.user.id,
         name: b.service.mentor.user.name,
+        avatar_url: b.service.mentor.user.avatar_url,
         avatar_seed: b.service.mentor.user.avatar_seed,
         headline: b.service.mentor.user.headline,
         current_university: b.service.mentor.current_university,
@@ -190,6 +191,7 @@ router.get('/mentor-view', authenticate, requireRole('mentor'), async (req, res)
         id: b.student.id,
         name: b.student.name,
         email: b.student.email,
+        avatar_url: b.student.avatar_url,
         avatar_seed: b.student.avatar_seed,
         headline: b.student.headline,
         university: b.student.student_profile ? b.student.student_profile.university : 'University',

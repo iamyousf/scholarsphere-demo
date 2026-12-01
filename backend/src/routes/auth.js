@@ -56,6 +56,18 @@ async function getUserWithStats(user) {
     } catch (e) {}
   }
 
+  let mentorProfile = user.mentor_profile;
+  if (mentorProfile) {
+    const mentorServices = await prisma.mentorService.findMany({
+      where: { mentor_id: mentorProfile.id },
+      select: { category: true }
+    });
+    mentorProfile = {
+      ...mentorProfile,
+      service_categories: [...new Set(mentorServices.map((s) => s.category))]
+    };
+  }
+
   return {
     id: user.id,
     name: user.name,
@@ -67,7 +79,7 @@ async function getUserWithStats(user) {
     country_of_origin: user.country_of_origin,
     created_at: user.created_at,
     student_profile: studentProfile,
-    mentor_profile: user.mentor_profile,
+    mentor_profile: mentorProfile,
     stats
   };
 }

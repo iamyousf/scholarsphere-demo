@@ -95,6 +95,7 @@ router.put('/profile', authenticate, requireRole('student'), async (req, res) =>
         name: updatedUser.name,
         email: updatedUser.email,
         role: updatedUser.role,
+        avatar_url: updatedUser.avatar_url,
         avatar_seed: updatedUser.avatar_seed,
         headline: updatedUser.headline,
         country_of_origin: updatedUser.country_of_origin,

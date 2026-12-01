@@ -46,7 +46,7 @@ const BrowseRequestsPage = () => {
             setApplyingTo(null);
             setApplyForm({ proposed_price: '', message: '' });
         } catch (error) {
-            alert(error.response?.data?.message || 'Failed to submit application');
+            alert(error.response?.data?.error || error.response?.data?.message || 'Failed to submit application');
         } finally {
             setApplyLoading(false);
         }
