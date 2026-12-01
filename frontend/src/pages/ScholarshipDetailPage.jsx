@@ -1,21 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
-  Award,
-  Calendar,
   DollarSign,
   MapPin,
-  GraduationCap,
   Bookmark,
   CheckCircle2,
   XCircle,
   Clock,
   Sparkles,
-  FileText,
-  Users,
   ArrowLeft,
-  Share2
+  ExternalLink,
+  Calendar
 } from 'lucide-react';
+import { LoadingState, ErrorState } from '../components/ui/Primitives';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
@@ -26,22 +23,27 @@ export default function ScholarshipDetailPage() {
 
   const [scholarship, setScholarship] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [isSaved, setIsSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [checkedDocs, setCheckedDocs] = useState({});
 
-  useEffect(() => {
-    async function loadDetail() {
-      try {
-        const res = await api.get(`/scholarships/${id}`);
-        setScholarship(res.data);
-        setIsSaved(res.data.is_saved);
-      } catch (e) {
-        console.error('Failed to load scholarship detail:', e);
-      } finally {
-        setLoading(false);
-      }
+  const loadDetail = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await api.get(`/scholarships/${id}`);
+      setScholarship(res.data);
+      setIsSaved(res.data.is_saved);
+    } catch (e) {
+      console.error('Failed to load scholarship detail:', e);
+      setError(e.response?.data?.error || 'Scholarship not found.');
+    } finally {
+      setLoading(false);
     }
+  };
+
+  useEffect(() => {
     loadDetail();
   }, [id]);
 
@@ -67,225 +69,281 @@ export default function ScholarshipDetailPage() {
   const handleToggleDocCheck = (index) => {
     setCheckedDocs((prev) => ({
       ...prev,
-      [index]: !prev[index]
+      [index]: !prev[index],
     }));
   };
 
-  if (loading) {
+  if (loading) return <LoadingState message="Loading scholarship dossier..." />;
+  if (error || !scholarship) {
     return (
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-12 text-center text-xs text-slate-500">
-        Loading scholarship details...
-      </div>
+      <ErrorState
+        message={error || 'The requested scholarship could not be found.'}
+        onRetry={loadDetail}
+      />
     );
   }
 
-  if (!scholarship) {
-    return (
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-8 text-center space-y-3">
-        <h2 className="text-base font-bold text-slate-900">Scholarship Not Found</h2>
-        <p className="text-xs text-slate-500">The scholarship you are looking for does not exist.</p>
-        <Link to="/scholarships" className="inline-block px-4 py-2 bg-indigo-600 text-white rounded-lg text-xs font-semibold">
-          Back to Browse
-        </Link>
-      </div>
-    );
-  }
-
-  // GPA comparison
   const studentGpa = user?.student_profile?.gpa;
   const minGpa = scholarship.min_gpa_required;
   const meetsGpa = studentGpa ? studentGpa >= minGpa : true;
-
   const isFullFunding = scholarship.funding_type?.toLowerCase() === 'full';
 
   return (
     <div className="space-y-4">
-      {/* Back button */}
       <button
+        type="button"
         onClick={() => navigate(-1)}
-        className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-indigo-600 transition mb-1"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-forest-900 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Back to listings</span>
       </button>
 
-      {/* Main Details Card */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-campus-border shadow-xs overflow-hidden">
         {scholarship.image_url && (
-          <div className="w-full h-48 sm:h-56 bg-slate-100 overflow-hidden">
-            <img 
+          <div className="w-full h-48 sm:h-56 bg-campus-subtle overflow-hidden border-b border-campus-border">
+            <img
               src={scholarship.image_url}
-              alt={scholarship.title}
+              alt={`${scholarship.title} campus`}
               className="w-full h-full object-cover"
             />
           </div>
         )}
-        {/* Header Ribbon */}
-        <div className="p-6 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-indigo-50/30">
-          <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
-            <div className="flex items-center gap-2">
-              <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${
-                isFullFunding
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-slate-200 text-slate-800'
-              }`}>
-                {isFullFunding ? '100% Fully Funded' : 'Partial Grant'}
+
+        {/* Header Info */}
+        <div className="p-5 sm:p-6 border-b border-campus-border bg-campus-subtle/40 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span
+                className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
+                  isFullFunding
+                    ? 'bg-forest-900 text-white border-forest-900'
+                    : 'bg-white text-slate-800 border-campus-border'
+                }`}
+              >
+                {isFullFunding ? '100% Full Funding' : 'Partial Grant'}
               </span>
 
-              {scholarship.is_closing_soon && (
-                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-700 border border-red-200 flex items-center gap-1">
+              {scholarship.deadline_status === 'upcoming' ? (
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5" />
+                  Upcoming Cycle
+                </span>
+              ) : scholarship.is_closing_soon ? (
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1 tabular-nums">
                   <Clock className="w-3.5 h-3.5" />
                   Closing Soon ({scholarship.days_remaining}d)
+                </span>
+              ) : (
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-forest-50 text-forest-900 border border-forest-200">
+                  Open for Applications
                 </span>
               )}
             </div>
 
-            {isStudent && (
-              <button
-                onClick={handleToggleSave}
-                disabled={saving}
-                className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition ${
-                  isSaved
-                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                }`}
-              >
-                <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-indigo-600 text-indigo-600' : ''}`} />
-                <span>{isSaved ? 'Saved to Profile' : 'Save Scholarship'}</span>
-              </button>
-            )}
+            <div className="flex items-center gap-2">
+              {scholarship.official_url && (
+                <a
+                  href={scholarship.official_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-1.5 rounded-lg bg-forest-900 hover:bg-forest-950 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <span>Official Apply Link</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+
+              {isStudent && (
+                <button
+                  type="button"
+                  onClick={handleToggleSave}
+                  disabled={saving}
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                    isSaved
+                      ? 'bg-forest-50 text-forest-900 border-forest-200'
+                      : 'bg-white text-slate-700 border-campus-border hover:bg-campus-subtle'
+                  }`}
+                >
+                  <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-forest-800 text-forest-800' : ''}`} />
+                  <span>{isSaved ? 'Saved' : 'Save'}</span>
+                </button>
+              )}
+            </div>
           </div>
 
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
-            {scholarship.title}
-          </h1>
-          <p className="text-xs font-medium text-indigo-700 mt-1">
-            Offered by: {scholarship.provider}
-          </p>
+          <div>
+            <h1 className="font-serif text-xl sm:text-2xl font-semibold text-slate-900 leading-snug">
+              {scholarship.title}
+            </h1>
+            <p className="text-xs font-semibold text-forest-900 mt-1">
+              {scholarship.provider}
+            </p>
+          </div>
 
-          <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-white/80 backdrop-blur-sm p-3.5 rounded-xl border border-slate-200/80">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-white p-3.5 rounded-xl border border-campus-border tabular-nums">
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase block">Country</span>
-              <span className="font-semibold text-slate-800 flex items-center gap-1 mt-0.5">
-                <MapPin className="w-3.5 h-3.5 text-indigo-500" />
+              <span className="text-[10px] text-slate-500 font-bold uppercase block">Country</span>
+              <span className="font-semibold text-slate-900 flex items-center gap-1 mt-0.5">
+                <MapPin className="w-3.5 h-3.5 text-forest-800" />
                 {scholarship.country}
               </span>
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase block">Target Level</span>
-              <span className="font-semibold text-slate-800 capitalize mt-0.5 block">
+              <span className="text-[10px] text-slate-500 font-bold uppercase block">Degree Level</span>
+              <span className="font-semibold text-slate-900 capitalize mt-0.5 block">
                 {scholarship.degree_level}
               </span>
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase block">Minimum GPA</span>
-              <span className="font-semibold text-slate-800 mt-0.5 block">
+              <span className="text-[10px] text-slate-500 font-bold uppercase block">Minimum GPA</span>
+              <span className="font-semibold text-slate-900 mt-0.5 block">
                 {scholarship.min_gpa_required?.toFixed(2)} / 4.0
               </span>
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase block">Deadline</span>
-              <span className="font-semibold text-slate-800 mt-0.5 block">
+              <span className="text-[10px] text-slate-500 font-bold uppercase block">Deadline</span>
+              <span className="font-semibold text-slate-900 mt-0.5 block">
                 {new Date(scholarship.deadline).toLocaleDateString(undefined, {
                   month: 'short',
                   day: 'numeric',
-                  year: 'numeric'
+                  year: 'numeric',
                 })}
               </span>
             </div>
           </div>
         </div>
 
-        {/* GPA Comparison Alert Box (Key supervisor check) */}
+        {/* Personalized Score Breakdown (if student logged in) */}
+        {scholarship.scoring && (
+          <div className="p-5 sm:p-6 border-b border-campus-border bg-white space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-forest-800" />
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Transparent Match Score Breakdown
+                </h2>
+              </div>
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-forest-50 text-forest-900 border border-forest-200 tabular-nums">
+                {scholarship.scoring.match_score} / 100 pts ({scholarship.scoring.badge_text})
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {(scholarship.scoring.reasons_breakdown || []).map((reason, idx) => {
+                const earned = !reason.endsWith('(+0)');
+                return (
+                  <div
+                    key={idx}
+                    className={`px-3 py-2 rounded-lg border text-xs flex items-start gap-2 ${
+                      earned
+                        ? 'bg-forest-50/70 border-forest-200 text-forest-950'
+                        : 'bg-campus-subtle border-campus-border text-slate-600'
+                    }`}
+                  >
+                    {earned ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-forest-700 mt-0.5 flex-shrink-0" />
+                    ) : (
+                      <XCircle className="w-3.5 h-3.5 text-slate-400 mt-0.5 flex-shrink-0" />
+                    )}
+                    <span>{reason}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* GPA Eligibility Audit */}
         {isStudent && user?.student_profile && (
-          <div className="p-4 sm:p-6 border-b border-slate-100 bg-slate-50">
-            <h3 className="font-bold text-xs uppercase tracking-wider text-slate-500 mb-2">
-              Your Academic Eligibility Audit
+          <div className="p-5 sm:p-6 border-b border-campus-border bg-campus-canvas">
+            <h3 className="font-bold text-[11px] uppercase tracking-wider text-slate-500 mb-2">
+              Academic GPA Eligibility Check
             </h3>
-            <div className={`p-4 rounded-xl border flex items-start gap-3 ${
-              meetsGpa
-                ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
-                : 'bg-amber-50/80 border-amber-200 text-amber-950'
-            }`}>
+            <div
+              className={`p-4 rounded-xl border flex items-start gap-3 ${
+                meetsGpa
+                  ? 'bg-forest-50 border-forest-200 text-slate-900'
+                  : 'bg-amber-50 border-amber-200 text-amber-950'
+              }`}
+            >
               {meetsGpa ? (
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-5 h-5 text-forest-800 flex-shrink-0 mt-0.5" />
               ) : (
-                <XCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <XCircle className="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" />
               )}
               <div className="flex-1 text-xs">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold">
-                    {meetsGpa ? 'GPA Requirement Satisfied' : 'GPA Caution'}
+                    {meetsGpa ? 'GPA Requirement Satisfied' : 'Below Typical Minimum GPA'}
                   </span>
-                  <span className="font-mono font-bold px-2 py-0.5 rounded bg-white border">
-                    Your GPA: {studentGpa.toFixed(2)} vs Min: {minGpa.toFixed(2)}
+                  <span className="font-mono font-semibold px-2 py-0.5 rounded bg-white border border-campus-border tabular-nums">
+                    Yours: {Number(studentGpa).toFixed(2)} vs Min: {Number(minGpa).toFixed(2)}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-slate-700 leading-relaxed">
                   {meetsGpa
-                    ? `Great job! Your current GPA of ${studentGpa.toFixed(2)} meets or exceeds the minimum eligibility threshold of ${minGpa.toFixed(2)} required by ${scholarship.provider}.`
-                    : `Your current profile GPA (${studentGpa.toFixed(2)}) is below the recommended minimum of ${minGpa.toFixed(2)}. Some programs grant waivers for outstanding research or GRE scores.`}
+                    ? `Your GPA (${Number(studentGpa).toFixed(2)}) meets the minimum requirement of ${Number(minGpa).toFixed(2)} set by ${scholarship.provider}.`
+                    : `Your profile GPA (${Number(studentGpa).toFixed(2)}) is below ${Number(minGpa).toFixed(2)}. Strong research or work experience may still offset GPA cutoffs.`}
                 </p>
               </div>
             </div>
           </div>
         )}
 
-        {/* Full Overview & Funding */}
-        <div className="p-6 space-y-6">
+        {/* Body Sections */}
+        <div className="p-5 sm:p-6 space-y-6">
           <div>
-            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-2">
-              Coverage & Financial Package
+            <h2 className="font-serif text-base font-semibold text-slate-900 mb-2">
+              Funding & Coverage
             </h2>
-            <div className="bg-emerald-50/60 border border-emerald-100 rounded-xl p-3.5 text-xs text-emerald-950 flex items-start gap-2.5">
-              <DollarSign className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+            <div className="bg-forest-50/60 border border-forest-200 rounded-xl p-4 text-xs flex items-start gap-2.5">
+              <DollarSign className="w-5 h-5 text-forest-800 flex-shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold text-emerald-900 text-sm">{scholarship.amount_description}</p>
-                <p className="text-[11px] text-emerald-800/80 mt-1">
-                  Covers official degree enrollment at state or partner institutions with official visa certification support.
+                <p className="font-semibold text-slate-900 text-sm">{scholarship.amount_description}</p>
+                <p className="text-[11px] text-slate-600 mt-1">
+                  Funding type: <strong className="capitalize">{scholarship.funding_type}</strong> · Field scope: <strong>{scholarship.field_of_study}</strong>
                 </p>
               </div>
             </div>
           </div>
 
           <div>
-            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-2">
-              Program Description & Scope
+            <h2 className="font-serif text-base font-semibold text-slate-900 mb-2">
+              Program Overview
             </h2>
-            <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
               {scholarship.description}
             </p>
           </div>
 
-          {/* Interactive Required Documents Checklist */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-                Required Application Documents Checklist
+              <h2 className="font-serif text-base font-semibold text-slate-900">
+                Required Documents Checklist
               </h2>
-              <span className="text-[11px] text-slate-400">
-                Click to track your readiness
-              </span>
+              <span className="text-[11px] text-slate-500">Click items to track readiness</span>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 divide-y divide-slate-200/80 space-y-1">
+            <div className="bg-campus-canvas border border-campus-border rounded-xl p-4 divide-y divide-campus-border">
               {(scholarship.required_documents || []).map((doc, idx) => (
                 <label
                   key={idx}
                   onClick={() => handleToggleDocCheck(idx)}
-                  className="flex items-center gap-3 py-2.5 cursor-pointer select-none group"
+                  className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0 cursor-pointer select-none group"
                 >
                   <input
                     type="checkbox"
                     checked={!!checkedDocs[idx]}
                     onChange={() => {}}
-                    className="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 cursor-pointer"
+                    className="w-4 h-4 rounded accent-forest-900 border-campus-border cursor-pointer"
                   />
-                  <span className={`text-xs transition ${
-                    checkedDocs[idx]
-                      ? 'line-through text-slate-400 font-normal'
-                      : 'text-slate-800 font-medium group-hover:text-indigo-600'
-                  }`}>
+                  <span
+                    className={`text-xs transition-colors ${
+                      checkedDocs[idx]
+                        ? 'line-through text-slate-400'
+                        : 'text-slate-800 font-medium group-hover:text-forest-900'
+                    }`}
+                  >
                     {doc}
                   </span>
                 </label>
@@ -293,21 +351,21 @@ export default function ScholarshipDetailPage() {
             </div>
           </div>
 
-          {/* Find Mentors for this Scholarship CTA */}
-          <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          {/* Mentor CTA */}
+          <div className="bg-campus-subtle border border-campus-border rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <h4 className="font-bold text-xs text-indigo-950">
-                Need guidance applying for {scholarship.country}?
+              <h4 className="font-serif font-semibold text-sm text-slate-900">
+                Preparing an application for {scholarship.country}?
               </h4>
-              <p className="text-[11px] text-indigo-700 mt-0.5">
-                Connect with alumni mentors who have successfully won this scholarship.
+              <p className="text-xs text-slate-600 mt-0.5">
+                Connect with alumni mentors studying in {scholarship.country} for an initial free strategy call.
               </p>
             </div>
             <Link
               to={`/mentors?country=${encodeURIComponent(scholarship.country)}`}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg shadow-sm transition whitespace-nowrap"
+              className="px-4 py-2 bg-forest-900 hover:bg-forest-950 text-white font-semibold text-xs rounded-lg transition-colors whitespace-nowrap"
             >
-              Browse Mentors for {scholarship.country}
+              Find Mentors in {scholarship.country}
             </Link>
           </div>
         </div>

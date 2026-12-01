@@ -1,22 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Layers, Clock, CheckCircle2, DollarSign, RefreshCw, AlertCircle, ArrowRight } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { Layers, Clock, RefreshCw } from 'lucide-react';
 import { getAvatarUrl } from '../utils/avatar';
+import { PageHeader, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
 import api from '../services/api';
 
 export default function MyBookingsPage() {
-  const { isStudent } = useAuth();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const fetchBookings = async () => {
     setLoading(true);
+    setError('');
     try {
       const res = await api.get('/bookings/mine');
       setBookings(res.data || []);
     } catch (e) {
       console.error('Failed to load bookings:', e);
+      setError(e.response?.data?.error || 'Failed to load service bookings.');
     } finally {
       setLoading(false);
     }
@@ -28,112 +30,103 @@ export default function MyBookingsPage() {
 
   return (
     <div className="space-y-4">
-      {/* Header Card */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
-            <Layers className="w-4 h-4" />
-          </div>
-          <div>
-            <h1 className="font-bold text-slate-900 text-sm">
-              My Mentorship Service Bookings
-            </h1>
-            <p className="text-[11px] text-slate-500">
-              Track SOP reviews, visa guidance dossiers, and mock interviews
-            </p>
-          </div>
-        </div>
-
-        <button
-          onClick={fetchBookings}
-          className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-indigo-600 transition"
-          title="Refresh bookings"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-        </button>
-      </div>
-
-      {/* Content */}
-      {loading ? (
-        <div className="py-16 text-center bg-white rounded-xl border border-slate-200 shadow-sm">
-          <RefreshCw className="w-6 h-6 text-indigo-600 animate-spin mx-auto mb-2" />
-          <p className="text-xs text-slate-500 font-medium">Loading your service bookings...</p>
-        </div>
-      ) : bookings.length === 0 ? (
-        <div className="py-12 px-4 text-center bg-white rounded-xl border border-slate-200 shadow-sm space-y-3">
-          <Layers className="w-8 h-8 text-slate-400 mx-auto" />
-          <h3 className="font-bold text-sm text-slate-800">No Services Booked Yet</h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            Need an expert review on your motivation letter or visa documents? Explore services offered by verified scholars.
-          </p>
-          <Link
-            to="/mentors"
-            className="inline-block px-4 py-2 bg-indigo-600 text-white font-semibold text-xs rounded-xl shadow-sm hover:bg-indigo-700 transition"
+      <PageHeader
+        icon={Layers}
+        title="My Service Bookings"
+        subtitle="Track SOP reviews, visa guidance packages, and interview preparation"
+        action={
+          <button
+            type="button"
+            onClick={fetchBookings}
+            className="p-2 rounded-lg border border-campus-border text-slate-600 hover:text-forest-900 hover:bg-campus-subtle transition-colors"
+            title="Refresh bookings"
           >
-            Find a Mentor Service
-          </Link>
-        </div>
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
+          </button>
+        }
+      />
+
+      {loading ? (
+        <LoadingState message="Loading your service bookings..." />
+      ) : error ? (
+        <ErrorState message={error} onRetry={fetchBookings} />
+      ) : bookings.length === 0 ? (
+        <EmptyState
+          icon={Layers}
+          title="No Services Booked Yet"
+          description="Need structured feedback on your motivation letter or visa dossier? Browse verified scholar mentors."
+          action={
+            <Link
+              to="/mentors"
+              className="inline-block px-4 py-2 bg-forest-900 text-white font-semibold text-xs rounded-lg hover:bg-forest-950 transition-colors"
+            >
+              Find a Mentor Service
+            </Link>
+          }
+        />
       ) : (
         <div className="space-y-3">
           {bookings.map((booking) => (
             <div
               key={booking.id}
-              className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3 hover:border-indigo-200 transition"
+              className="bg-white rounded-xl border border-campus-border p-4 sm:p-5 shadow-xs space-y-3"
             >
-              <div className="flex items-start justify-between gap-2 pb-2 border-b border-slate-100">
+              <div className="flex items-start justify-between gap-3 pb-3 border-b border-campus-border">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-forest-50 text-forest-900 border border-forest-200">
                       {booking.category}
                     </span>
-                    <span className="text-[11px] text-slate-400 flex items-center gap-1">
+                    <span className="text-[11px] text-slate-500 flex items-center gap-1 tabular-nums">
                       <Clock className="w-3 h-3" />
                       {booking.delivery_time_days} days delivery
                     </span>
                   </div>
-                  <h3 className="font-bold text-slate-900 text-sm mt-1">{booking.title}</h3>
+                  <h3 className="font-serif font-semibold text-slate-900 text-sm mt-1">
+                    {booking.title}
+                  </h3>
                 </div>
 
-                <div className="text-right">
-                  <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 capitalize">
+                <div className="text-right flex-shrink-0">
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-forest-50 text-forest-900 border border-forest-200 capitalize">
                     {booking.status}
                   </span>
-                  <p className="text-[10px] text-slate-400 mt-1">Paid: ${parseFloat(booking.amount_paid).toFixed(2)}</p>
+                  <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                    Paid: ${parseFloat(booking.amount_paid).toFixed(2)}
+                  </p>
                 </div>
               </div>
 
-              {/* Mentor details */}
-              <div className="flex items-center justify-between gap-3 pt-1">
+              <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <img
-                    src={getAvatarUrl(booking.mentor.avatar_seed, 'mentor')}
+                    src={getAvatarUrl(booking.mentor)}
                     alt={booking.mentor.name}
-                    className="w-9 h-9 rounded-full border border-slate-200 bg-indigo-50 object-cover"
+                    className="w-9 h-9 rounded-full border border-campus-border bg-campus-subtle object-cover"
                   />
                   <div>
                     <Link
                       to={`/mentors/${booking.mentor.id}`}
-                      className="font-bold text-xs text-slate-900 hover:text-indigo-600 hover:underline"
+                      className="font-semibold text-xs text-slate-900 hover:text-forest-900 hover:underline"
                     >
                       {booking.mentor.name}
                     </Link>
-                    <p className="text-[10px] text-slate-500">{booking.mentor.current_university}</p>
+                    <p className="text-[11px] text-slate-500">{booking.mentor.current_university}</p>
                   </div>
                 </div>
 
-                <div className="text-right text-[11px] text-slate-400">
-                  Booked on {new Date(booking.created_at).toLocaleDateString(undefined, {
+                <div className="text-right text-[11px] text-slate-500 tabular-nums">
+                  {new Date(booking.created_at).toLocaleDateString(undefined, {
                     month: 'short',
                     day: 'numeric',
-                    year: 'numeric'
+                    year: 'numeric',
                   })}
                 </div>
               </div>
 
-              {/* Student notes if any */}
               {booking.notes && (
-                <div className="bg-slate-50 rounded-lg p-2.5 text-xs text-slate-600">
-                  <span className="font-semibold text-slate-700">Instructions: </span>
+                <div className="bg-campus-subtle border border-campus-border rounded-lg p-3 text-xs text-slate-700">
+                  <span className="font-semibold text-slate-900">Instructions: </span>
                   {booking.notes}
                 </div>
               )}

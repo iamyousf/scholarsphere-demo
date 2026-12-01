@@ -58,3 +58,21 @@
 
 ### Verification Results
 - `npm --prefix frontend run build` passed cleanly (`1664 modules`, `0` errors).
+
+---
+
+## Phase 2 — Full Page-by-Page Redesign (All 19 Pages Completed)
+
+### Changes Implemented
+1. **Public & Auth (`LandingPage.jsx`, `LoginPage.jsx`, `SignupPage.jsx`):**
+   - Redesigned with Warm Campus Commons editorial serif headers, institutional stats, and preserved 1-click demo login cards (`Ahmed`, `Fatima`, `Ali`, `Sara`, `Hassan`) with `DemoBadge`.
+2. **Scholarship Flows (`RecommendationsFeed.jsx`, `BrowseScholarshipsPage.jsx`, `ScholarshipDetailPage.jsx`, `SavedScholarshipsPage.jsx`):**
+   - Added application window filtering (`All`, `Open`, `Closing Soon`, `Upcoming`), transparent criterion-by-criterion match breakdown, official apply link hooks, and standardized states.
+3. **Mentorship, Sessions & Connections (`MentorMarketplacePage.jsx`, `MentorProfilePage.jsx`, `LiveSessionsPage.jsx`, `ConnectionsPage.jsx`, `MyBookingsPage.jsx`):**
+   - LinkedIn-style CV profile with `Demo` indicators, `VerifiedFeedbackBadge`, completed-session review UI, toast feedback replacing `window.alert()`, and repaired recording playback.
+4. **Portal, Profile, Notifications & Reverse Marketplace (`MentorDashboardPage.jsx`, `StudentProfilePage.jsx`, `NotificationsPage.jsx`, `PostRequestPage.jsx`, `MyRequestsPage.jsx`, `BrowseRequestsPage.jsx`, `MyApplicationsPage.jsx`):**
+   - Unified Layout framing, standardized `LoadingState`/`ErrorState`/`EmptyState`, fixed `_count.applications` display on `BrowseRequestsPage.jsx`.
+
+### Verification Results
+- `npm --prefix frontend run build` passed with `0` errors.
+- Static audit confirmed `0` occurrences of `purple-`, `indigo-`, `backdrop-blur`, and `alert(` across `frontend/src/`.

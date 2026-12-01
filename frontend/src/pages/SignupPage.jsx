@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { GraduationCap, Lock, Mail, User, BookOpen, Globe, Award, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
+import { GraduationCap, Award, AlertCircle, Loader2, ArrowRight, BookOpen } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function SignupPage() {
-  const [role, setRole] = useState('student'); // 'student' or 'mentor'
+  const [role, setRole] = useState('student');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [countryOfOrigin, setCountryOfOrigin] = useState('Pakistan');
 
-  // Student fields
   const [university, setUniversity] = useState('');
   const [fieldOfStudy, setFieldOfStudy] = useState('Computer Science');
   const [degreeLevel, setDegreeLevel] = useState('graduate');
@@ -18,7 +17,6 @@ export default function SignupPage() {
   const [budgetRange, setBudgetRange] = useState('Fully funded only');
   const [preferredCountries, setPreferredCountries] = useState('Germany, Canada');
 
-  // Mentor fields
   const [currentUniversity, setCurrentUniversity] = useState('');
   const [scholarshipTheyHold, setScholarshipTheyHold] = useState('DAAD Scholar');
   const [yearsMentoring, setYearsMentoring] = useState('2');
@@ -49,15 +47,18 @@ export default function SignupPage() {
               degree_level: degreeLevel,
               gpa: parseFloat(gpa),
               budget_range: budgetRange,
-              preferred_countries: preferredCountries.split(',').map((c) => c.trim()).filter(Boolean)
+              preferred_countries: preferredCountries
+                .split(',')
+                .map((c) => c.trim())
+                .filter(Boolean),
             }
           : {
               current_university: currentUniversity,
               field_of_study: fieldOfStudy,
               scholarship_they_hold: scholarshipTheyHold,
               years_experience_mentoring: parseInt(yearsMentoring),
-              bio
-            })
+              bio,
+            }),
       };
 
       const user = await signup(payload);
@@ -75,62 +76,63 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-10 sm:px-6 lg:px-8 font-sans">
-      <div className="sm:mx-auto sm:w-full sm:max-w-xl text-center">
-        <Link to="/" className="inline-flex items-center gap-2 mb-3">
-          <div className="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
-            <GraduationCap className="w-6 h-6" />
+    <div className="min-h-screen bg-campus-canvas flex flex-col justify-center py-10 sm:px-6 lg:px-8 font-sans">
+      <div className="sm:mx-auto sm:w-full sm:max-w-xl text-center px-4">
+        <Link to="/" className="inline-flex items-center gap-2.5 mb-3">
+          <div className="w-10 h-10 rounded-lg bg-forest-900 flex items-center justify-center text-white">
+            <GraduationCap className="w-5 h-5" />
           </div>
-          <span className="text-2xl font-black tracking-tight text-slate-900">
-            Scholar<span className="text-indigo-600">Sphere</span>
+          <span className="font-serif text-2xl font-bold tracking-tight text-slate-900">
+            Scholar<span className="text-forest-800">Sphere</span>
           </span>
         </Link>
-        <h2 className="text-xl font-bold text-slate-900">Create your account</h2>
+        <h1 className="font-serif text-xl font-semibold text-slate-900">Create your account</h1>
         <p className="text-xs text-slate-500 mt-1">
-          Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-700">
+          Already registered?{' '}
+          <Link to="/login" className="font-semibold text-forest-800 hover:text-forest-950 hover:underline">
             Sign in
           </Link>
         </p>
       </div>
 
-      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-xl px-4">
-        {/* Role Toggle Selector */}
-        <div className="bg-slate-200/80 p-1 rounded-xl grid grid-cols-2 gap-1 mb-6">
+      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-xl px-4 animate-page-enter motion-reduce:animate-none">
+        {/* Role Toggle */}
+        <div className="bg-campus-muted p-1 rounded-xl border border-campus-border grid grid-cols-2 gap-1 mb-5">
           <button
             type="button"
             onClick={() => setRole('student')}
-            className={`py-2 text-xs font-bold rounded-lg transition ${
+            className={`py-2 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
               role === 'student'
-                ? 'bg-white text-indigo-700 shadow-sm'
+                ? 'bg-white text-forest-900 border border-campus-border shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            🎓 I am an Applicant / Student
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Applicant / Student</span>
           </button>
           <button
             type="button"
             onClick={() => setRole('mentor')}
-            className={`py-2 text-xs font-bold rounded-lg transition ${
+            className={`py-2 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
               role === 'mentor'
-                ? 'bg-white text-indigo-700 shadow-sm'
+                ? 'bg-white text-forest-900 border border-campus-border shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            🌟 I am an Alumni / Scholar Mentor
+            <Award className="w-3.5 h-3.5" />
+            <span>Alumni / Scholar Mentor</span>
           </button>
         </div>
 
-        <div className="bg-white py-6 px-6 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="bg-white py-6 px-6 rounded-xl border border-campus-border shadow-xs">
           <form onSubmit={handleSignup} className="space-y-4">
             {error && (
-              <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs flex items-center gap-2">
+              <div className="p-3 bg-red-50 border border-red-200 text-red-800 rounded-lg text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{error}</span>
               </div>
             )}
 
-            {/* Core credentials */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
@@ -140,7 +142,7 @@ export default function SignupPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Bilal Tariq"
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none"
                 />
               </div>
 
@@ -152,7 +154,7 @@ export default function SignupPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none"
                 />
               </div>
             </div>
@@ -165,8 +167,8 @@ export default function SignupPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none"
+                  placeholder="Minimum 6 characters"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none"
                 />
               </div>
 
@@ -175,7 +177,7 @@ export default function SignupPage() {
                 <select
                   value={countryOfOrigin}
                   onChange={(e) => setCountryOfOrigin(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none bg-white"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none bg-white"
                 >
                   <option value="Pakistan">Pakistan</option>
                   <option value="India">India</option>
@@ -188,10 +190,9 @@ export default function SignupPage() {
               </div>
             </div>
 
-            {/* Role-Specific fields */}
             {role === 'student' ? (
-              <div className="space-y-3 pt-2 border-t border-slate-100">
-                <p className="text-xs font-bold text-indigo-900 uppercase tracking-wider">
+              <div className="space-y-3 pt-3 border-t border-campus-border">
+                <p className="text-[11px] font-bold text-forest-900 uppercase tracking-wider">
                   Academic & Match Preferences
                 </p>
 
@@ -204,7 +205,7 @@ export default function SignupPage() {
                       value={university}
                       onChange={(e) => setUniversity(e.target.value)}
                       placeholder="e.g. NUST Islamabad"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none"
                     />
                   </div>
                   <div>
@@ -212,7 +213,7 @@ export default function SignupPage() {
                     <select
                       value={fieldOfStudy}
                       onChange={(e) => setFieldOfStudy(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none bg-white"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none bg-white"
                     >
                       <option value="Computer Science">Computer Science</option>
                       <option value="Data Science">Data Science</option>
@@ -226,9 +227,9 @@ export default function SignupPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">GPA (0-4.0)</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">GPA (0–4.0)</label>
                     <input
                       type="number"
                       step="0.01"
@@ -237,7 +238,7 @@ export default function SignupPage() {
                       required
                       value={gpa}
                       onChange={(e) => setGpa(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none tabular-nums"
                     />
                   </div>
                   <div>
@@ -245,7 +246,7 @@ export default function SignupPage() {
                     <select
                       value={degreeLevel}
                       onChange={(e) => setDegreeLevel(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none bg-white"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none bg-white"
                     >
                       <option value="graduate">Graduate (Masters/PhD)</option>
                       <option value="undergraduate">Undergraduate (Bachelors)</option>
@@ -256,7 +257,7 @@ export default function SignupPage() {
                     <select
                       value={budgetRange}
                       onChange={(e) => setBudgetRange(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none bg-white"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none bg-white"
                     >
                       <option value="Fully funded only">Fully funded only</option>
                       <option value="$0-5000">$0 - $5,000</option>
@@ -275,13 +276,13 @@ export default function SignupPage() {
                     value={preferredCountries}
                     onChange={(e) => setPreferredCountries(e.target.value)}
                     placeholder="Germany, Canada, UK"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none"
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none"
                   />
                 </div>
               </div>
             ) : (
-              <div className="space-y-3 pt-2 border-t border-slate-100">
-                <p className="text-xs font-bold text-indigo-900 uppercase tracking-wider">
+              <div className="space-y-3 pt-3 border-t border-campus-border">
+                <p className="text-[11px] font-bold text-forest-900 uppercase tracking-wider">
                   Mentor Scholar Profile
                 </p>
 
@@ -294,7 +295,7 @@ export default function SignupPage() {
                       value={currentUniversity}
                       onChange={(e) => setCurrentUniversity(e.target.value)}
                       placeholder="e.g. TU Munich"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none"
                     />
                   </div>
                   <div>
@@ -305,7 +306,30 @@ export default function SignupPage() {
                       value={scholarshipTheyHold}
                       onChange={(e) => setScholarshipTheyHold(e.target.value)}
                       placeholder="e.g. DAAD Postgraduate Fellowship"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Field of Study</label>
+                    <input
+                      type="text"
+                      value={fieldOfStudy}
+                      onChange={(e) => setFieldOfStudy(e.target.value)}
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Years Mentoring</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="30"
+                      value={yearsMentoring}
+                      onChange={(e) => setYearsMentoring(e.target.value)}
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none tabular-nums"
                     />
                   </div>
                 </div>
@@ -316,32 +340,30 @@ export default function SignupPage() {
                     rows={3}
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
-                    placeholder="Briefly describe your scholarship experience and how you can help students..."
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none"
+                    placeholder="Briefly describe your scholarship journey and how you advise applicants..."
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none"
                   />
                 </div>
               </div>
             )}
 
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition disabled:opacity-75"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Creating account...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Create {role === 'student' ? 'Student' : 'Mentor'} Account</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </>
-                )}
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-2.5 px-4 bg-forest-900 hover:bg-forest-950 text-white font-semibold text-xs rounded-lg flex items-center justify-center gap-2 transition-colors disabled:opacity-75"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
+                  <span>Creating account...</span>
+                </>
+              ) : (
+                <>
+                  <span>Create {role === 'student' ? 'Student' : 'Mentor'} Account</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </>
+              )}
+            </button>
           </form>
         </div>
       </div>
