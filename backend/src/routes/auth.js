@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../db');
 const { authenticate, JWT_SECRET } = require('../middleware/auth');
+const { isDbConnectionError } = require('../utils/dbErrors');
 
 const router = express.Router();
 
@@ -310,7 +311,13 @@ router.post('/login', async (req, res) => {
     res.json({ token, user: userPayload });
   } catch (error) {
     console.error('Login error:', error);
-    res.status(500).json({ error: 'Login failed.' });
+    if (isDbConnectionError(error)) {
+      return res.status(503).json({
+        error: 'The server cannot reach the database right now. Please try again in a few seconds.',
+        code: 'DB_UNAVAILABLE',
+      });
+    }
+    res.status(500).json({ error: 'Server error while signing in. Please try again.', code: 'SERVER_ERROR' });
   }
 });
 

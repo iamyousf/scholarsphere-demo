@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, ArrowRight, ChevronRight, Loader2, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { describeAuthError } from '../utils/apiErrors';
 import Atlas from '../components/atlas/Atlas';
 import { useAtlasData } from '../components/atlas/atlasData';
 import PublicTopBar from '../components/meridian/PublicTopBar';
@@ -52,7 +53,7 @@ export default function LoginPage() {
       setTimeout(() => navigate(dest), 420);
     } catch (err) {
       console.error('Login error:', err);
-      setError(err.response?.data?.error || err.response?.data?.message || 'Invalid email or password.');
+      setError(describeAuthError(err));
       setLoading(false);
       setPendingDemo(null);
     }
