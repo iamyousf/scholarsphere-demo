@@ -73,10 +73,7 @@ router.get('/', async (req, res) => {
     }
 
     if (Object.keys(mentorProfileWhere).length > 0) {
-      where.mentor_profile = {
-        ...where.mentor_profile,
-        ...mentorProfileWhere,
-      };
+      where.mentor_profile = { is: mentorProfileWhere };
     }
 
     const mentors = await prisma.user.findMany({

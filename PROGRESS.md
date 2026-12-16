@@ -67,9 +67,11 @@
 ### Step 4 — Full Meridian Design Completion & Legacy Bridge Removal (Done)
 - Migrated all remaining 15 pages (`SignupPage`, `ConnectionsPage`, `LiveSessionsPage`, `MyBookingsPage`, `PostRequestPage`, `MyRequestsPage`, `BrowseRequestsPage`, `MyApplicationsPage`, `MentorDashboardPage`, `CommunityPage`, `AssistantPage`, `MessagesPage`, `NotificationsPage`, `QueriesPage`, `AdminDashboardPage`) and 3 call modals (`JoinCallModal`, `RecordingPlayerModal`, `VideoCallRoom`) to Meridian `m-*` tokens and primitives (`Panel`, `PageHeader`, `Button`, `Tabs`, `Modal`, `Avatar`, `StatTile`, `m-input`, `m-focus`).
 - Confirmed zero legacy Warm Campus styling classes remain across `frontend/src/`.
-- Removed the temporary `.meridian` CSS bridge from `frontend/src/index.css`.
+- Removed the temporary `.meridian` CSS bridge from `frontend/src/index.css` (`4158c77`).
+- **Playwright Visual/Theme/A11y Check (`step4_visual_check.mjs`):** Tested dark & light themes, desktop (`1280px`) & mobile (`390px`) layouts across `Signup`, `Assistant`, `Community`, `LiveSessions`, `Queries`, `Messages`, `MentorDashboard`, and `AdminDashboard` -> `0` horizontal overflows, `0` contrast failures, `Tab` focus active, `0` page errors.
 
----
-
-### Remaining Steps
-- **Step 5 (In Progress next):** Move old seed-patching scripts into `backend/_legacy/`, ask user before touching `dev.db`, update docs (`README.md`, `CLAUDE.md`, `PROGRESS.md`, `.env.example`), run final production build + full Playwright E2E regression.
+### Step 5 — Cleanup, Documentation & Final Regression (Done)
+- Moved 7 old seed-patching scripts (`append_seed.js`, `append_seed2.js`, `fix_seed.js`, `fix_seed2.js`, `fix_seed3.js`, `fix_seed4.js`, `update_seed.js`) into `backend/_legacy/`.
+- Left `backend/prisma/dev.db` untouched pending explicit user confirmation to delete.
+- Updated `backend/.env.example`, `frontend/.env.example`, `README.md`, `CLAUDE.md`, and `PROGRESS.md`.
+- Verified final production frontend build (`npm --prefix frontend run build`: `2160 modules`, `0` errors) and Playwright regression across Student, Mentor, and Admin flows (`regression_final.mjs`: `15/15` functional checks passed, `0` page errors; caught a Prisma `500` when filtering `/api/mentors` by `country` due to `{ isNot: null, ... }` nesting, fixed in `backend/src/routes/mentors.js` to `{ is: mentorProfileWhere }` and verified `200 OK` with `7` German mentors & `11` CS mentors case-insensitively).
