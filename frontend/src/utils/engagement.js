@@ -34,8 +34,10 @@ export function profileCompletion(user) {
   if (!p) return { percent: 0, done: 0, total: CHECKS.length, missing: CHECKS, next: CHECKS[0] };
   const missing = CHECKS.filter((c) => !c.ok(p));
   const done = CHECKS.length - missing.length;
+  // Prefer the server's own completion figure so every screen agrees.
+  const server = Number(p.profile_completion_percent);
   return {
-    percent: Math.round((done / CHECKS.length) * 100),
+    percent: Number.isFinite(server) && p.profile_completion_percent != null ? Math.round(server) : Math.round((done / CHECKS.length) * 100),
     done,
     total: CHECKS.length,
     missing,

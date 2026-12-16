@@ -1,9 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Users, Search, RefreshCw, X, Sparkles } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Globe2, RefreshCw, Search, ShieldCheck, Sparkles, Users, X } from 'lucide-react';
 import MentorCard from '../components/MentorCard';
-import { PageHeader, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
+import { EmptyState, ErrorState, LoadingState, PageHeader, Panel, PanelTitle } from '../components/ui/Primitives';
+import { Button, Chip, staggerChild, staggerParent } from '../components/meridian';
+import { ContextPanel } from '../components/shell/ShellContext';
 import api from '../services/api';
+
+const CATEGORIES = ['All', 'SOP review', 'Visa guidance', 'Interview prep', 'Recommendation letter help', 'University shortlisting', 'Scholarship application review'];
+const COUNTRIES = [['All', 'All countries'], ['Germany', 'Germany'], ['UK', 'United Kingdom'], ['Canada', 'Canada'], ['USA', 'United States'], ['Switzerland', 'Switzerland'], ['Singapore', 'Singapore'], ['Netherlands', 'Netherlands'], ['Australia', 'Australia'], ['Turkey', 'Turkey'], ['South Korea', 'South Korea'], ['UAE', 'UAE']];
+const FIELDS = ['All', 'Computer Science', 'Data Science', 'Engineering', 'Business', 'Medicine', 'Public Health', 'Law', 'Architecture'];
 
 export default function MentorMarketplacePage() {
   const [searchParams] = useSearchParams();
@@ -15,6 +22,7 @@ export default function MentorMarketplacePage() {
   const [category, setCategory] = useState(searchParams.get('category') || 'All');
   const [country, setCountry] = useState(searchParams.get('country') || 'All');
   const [field, setField] = useState('All');
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
 
   const fetchMentors = async () => {
     setLoading(true);
@@ -25,7 +33,6 @@ export default function MentorMarketplacePage() {
       if (category !== 'All') params.category = category;
       if (country !== 'All') params.country = country;
       if (field !== 'All') params.field_of_study = field;
-
       const res = await api.get('/mentors', { params });
       setMentors(res.data || []);
     } catch (e) {
@@ -38,6 +45,7 @@ export default function MentorMarketplacePage() {
 
   useEffect(() => {
     fetchMentors();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category, country, field]);
 
   const handleSearchSubmit = (e) => {
@@ -50,158 +58,172 @@ export default function MentorMarketplacePage() {
     setCategory('All');
     setCountry('All');
     setField('All');
+    setVerifiedOnly(false);
   };
 
+  const shown = verifiedOnly ? mentors.filter((m) => m.feedback_verified) : mentors;
+  const anyFilter = category !== 'All' || country !== 'All' || field !== 'All' || !!search || verifiedOnly;
+
+  const byCountry = useMemo(() => {
+    const m = new Map();
+    mentors.forEach((x) => m.set(x.country, (m.get(x.country) || 0) + 1));
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  }, [mentors]);
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader
-        icon={Users}
-        title="Alumni & Scholar Mentors"
-        subtitle="Connect with scholarship recipients from TU Munich, Toronto, Oxford, LSE, and more"
+        eyebrow="Mentors"
+        title="Alumni who hold the award"
+        subtitle="Scholarship recipients at TU Munich, Toronto, Oxford, LSE and more. Your first live call with any mentor is free."
         action={
-          <button
-            type="button"
-            onClick={fetchMentors}
-            className="p-2 rounded-lg border border-campus-border text-slate-600 hover:text-forest-900 hover:bg-campus-subtle transition-colors"
-            title="Refresh mentors"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-          </button>
+          <Button variant="secondary" size="sm" onClick={fetchMentors} aria-label="Refresh mentors">
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden />
+          </Button>
         }
       />
 
-      <div className="bg-white rounded-xl border border-campus-border shadow-xs p-4 space-y-3">
-        <form onSubmit={handleSearchSubmit} className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Search mentor by name, university, scholarship, or keywords..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-20 py-2 bg-campus-subtle focus:bg-white text-xs text-slate-800 rounded-lg border border-campus-border focus:border-forest-800 focus:outline-none focus:ring-1 focus:ring-forest-800 transition-colors"
-          />
-          <button
-            type="submit"
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1 bg-forest-900 hover:bg-forest-950 text-white font-semibold text-xs rounded-md transition-colors"
-          >
-            Search
-          </button>
+      <Panel>
+        <form onSubmit={handleSearchSubmit} role="search" className="flex gap-2">
+          <label htmlFor="mentor-search" className="sr-only">Search mentors</label>
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-m-muted" aria-hidden />
+            <input
+              id="mentor-search"
+              type="search"
+              placeholder="Name, university, scholarship or keyword…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="m-input h-11 pl-9"
+            />
+          </div>
+          <Button type="submit" size="lg">Search</Button>
         </form>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-          <div>
-            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-              Service Category
-            </label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs bg-campus-subtle border border-campus-border rounded-lg focus:outline-none focus:border-forest-800 font-medium text-slate-800"
-            >
-              <option value="All">All Services</option>
-              <option value="SOP review">SOP review</option>
-              <option value="Visa guidance">Visa guidance</option>
-              <option value="Interview prep">Interview prep</option>
-              <option value="Recommendation letter help">Recommendation letter help</option>
-              <option value="University shortlisting">University shortlisting</option>
-              <option value="Scholarship application review">Scholarship application review</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-              Host Country Abroad
-            </label>
-            <select
-              value={country}
-              onChange={(e) => setCountry(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs bg-campus-subtle border border-campus-border rounded-lg focus:outline-none focus:border-forest-800 font-medium text-slate-800"
-            >
-              <option value="All">All Countries</option>
-              <option value="Germany">Germany</option>
-              <option value="UK">United Kingdom</option>
-              <option value="Canada">Canada</option>
-              <option value="USA">United States</option>
-              <option value="Switzerland">Switzerland</option>
-              <option value="Singapore">Singapore</option>
-              <option value="Netherlands">Netherlands</option>
-              <option value="Australia">Australia</option>
-              <option value="Turkey">Turkey</option>
-              <option value="South Korea">South Korea</option>
-              <option value="UAE">UAE</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-              Field of Study
-            </label>
-            <select
-              value={field}
-              onChange={(e) => setField(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs bg-campus-subtle border border-campus-border rounded-lg focus:outline-none focus:border-forest-800 font-medium text-slate-800"
-            >
-              <option value="All">All Fields</option>
-              <option value="Computer Science">Computer Science</option>
-              <option value="Data Science">Data Science</option>
-              <option value="Engineering">Engineering</option>
-              <option value="Business">Business</option>
-              <option value="Medicine">Medicine</option>
-              <option value="Public Health">Public Health</option>
-              <option value="Law">Law</option>
-              <option value="Architecture">Architecture</option>
-            </select>
+        <div className="mt-4">
+          <p className="m-label mb-2">Service</p>
+          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+            {CATEGORIES.map((c) => (
+              <Chip key={c} active={category === c} onClick={() => setCategory(c)} className="shrink-0">
+                {c === 'All' ? 'All services' : c}
+              </Chip>
+            ))}
           </div>
         </div>
 
-        <div className="bg-forest-50 border border-forest-200 rounded-lg px-3 py-2 flex items-center gap-2 text-xs text-forest-950">
-          <Sparkles className="w-4 h-4 text-forest-800 flex-shrink-0" />
-          <span>
-            <strong>First Strategy Call Free:</strong> Your initial 1:1 session with any mentor is $0.00 once your connection request is accepted.
-          </span>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div>
+            <label htmlFor="m-country" className="mb-1 block text-[10.5px] font-semibold uppercase tracking-[0.12em] text-m-muted">Host country</label>
+            <select id="m-country" value={country} onChange={(e) => setCountry(e.target.value)} className="m-input h-9 py-0 text-xs">
+              {COUNTRIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="m-field" className="mb-1 block text-[10.5px] font-semibold uppercase tracking-[0.12em] text-m-muted">Field of study</label>
+            <select id="m-field" value={field} onChange={(e) => setField(e.target.value)} className="m-input h-9 py-0 text-xs">
+              {FIELDS.map((f) => <option key={f} value={f}>{f === 'All' ? 'All fields' : f}</option>)}
+            </select>
+          </div>
+          <div className="flex items-end">
+            <label className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg border border-m-line bg-m-raised px-3 text-xs text-m-body">
+              <input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} className="h-4 w-4 accent-[rgb(var(--m-teal))]" />
+              Feedback Verified only
+            </label>
+          </div>
         </div>
 
-        {(category !== 'All' || country !== 'All' || field !== 'All' || search) && (
-          <div className="pt-2 flex items-center justify-between text-xs text-slate-500 border-t border-campus-border">
-            <span className="tabular-nums">Showing {mentors.length} mentors</span>
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="text-xs text-forest-900 hover:text-forest-950 font-semibold flex items-center gap-1"
-            >
-              <X className="w-3.5 h-3.5" />
-              <span>Reset filters</span>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-m-line pt-3">
+          <p className="text-xs text-m-body" aria-live="polite">
+            {loading ? 'Searching…' : (
+              <>
+                <span className="font-data text-m-ink">{shown.length}</span> mentor{shown.length === 1 ? '' : 's'}
+                {anyFilter && <span className="text-m-muted"> match your filters</span>}
+              </>
+            )}
+          </p>
+          {anyFilter && (
+            <button type="button" onClick={handleResetFilters} className="m-focus inline-flex items-center gap-1 rounded text-xs font-semibold text-m-teal hover:underline">
+              <X className="h-3.5 w-3.5" aria-hidden /> Reset filters
             </button>
-          </div>
-        )}
+          )}
+        </div>
+      </Panel>
+
+      <div className="flex items-start gap-3 rounded-xl border border-m-teal/35 bg-m-teal/[0.07] px-4 py-3 text-xs text-m-ink">
+        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-m-teal" aria-hidden />
+        <p>
+          <strong>First strategy call free.</strong> Your first 1:1 session with any mentor is <span className="font-data">$0.00</span> once they accept your connection request.
+        </p>
       </div>
 
       {loading ? (
-        <LoadingState message="Loading alumni mentors..." />
+        <LoadingState message="Loading alumni mentors…" rows={4} />
       ) : error ? (
         <ErrorState message={error} onRetry={fetchMentors} />
-      ) : mentors.length === 0 ? (
+      ) : shown.length === 0 ? (
         <EmptyState
           icon={Users}
           title="No mentors match these filters"
-          description="Try selecting a broader service category or destination country."
-          action={
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="px-4 py-2 bg-forest-900 text-white font-semibold text-xs rounded-lg hover:bg-forest-950 transition-colors"
-            >
-              Clear Filters
-            </button>
-          }
+          description="Try a broader service or a neighbouring host country. Mentors often cover several programs."
+          action={<Button size="sm" onClick={handleResetFilters}>Clear filters</Button>}
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {mentors.map((m) => (
-            <MentorCard key={m.id} mentor={m} />
+        <motion.div variants={staggerParent} initial="hidden" animate="show" className="grid gap-4 md:grid-cols-2">
+          {shown.map((m, i) => (
+            <motion.div key={m.id} variants={i < 8 ? staggerChild : undefined}>
+              <MentorCard mentor={m} />
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       )}
+
+      <ContextPanel>
+        <Panel>
+          <PanelTitle>How it works</PanelTitle>
+          <ol className="space-y-3 text-xs">
+            {[
+              ['Connect', 'Send a short note. The mentor accepts or declines.'],
+              ['First call free', 'Book a 30 or 60 minute call at $0.00 with each new mentor.'],
+              ['Book services', 'SOP reviews, visa guidance and mock interviews, delivered async.'],
+            ].map(([t, d], i) => (
+              <li key={t} className="flex gap-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-m-teal/50 font-data text-[11px] text-m-teal">{i + 1}</span>
+                <span><span className="font-semibold text-m-ink">{t}.</span> <span className="text-m-body">{d}</span></span>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+        <Panel>
+          <PanelTitle icon={ShieldCheck}>Feedback Verified</PanelTitle>
+          <p className="text-xs leading-relaxed text-m-body">
+            Shown only when a mentor has <span className="font-data text-m-ink">5+</span> reviews from students with a completed session, an average of{' '}
+            <span className="font-data text-m-ink">4.3+</span>, and no upheld complaints. Seeded sample reviews never count.
+          </p>
+        </Panel>
+        {byCountry.length > 0 && (
+          <Panel>
+            <PanelTitle icon={Globe2}>Where they study</PanelTitle>
+            <ul className="space-y-1">
+              {byCountry.map(([c, n]) => (
+                <li key={c}>
+                  <button
+                    type="button"
+                    onClick={() => setCountry(country === c ? 'All' : c)}
+                    aria-pressed={country === c}
+                    className={`m-focus flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs ${country === c ? 'bg-m-teal/10 text-m-ink' : 'text-m-body hover:bg-m-raised'}`}
+                  >
+                    <span className="w-24 truncate">{c}</span>
+                    <span className="h-1 flex-1 overflow-hidden rounded-full bg-m-line">
+                      <span className="block h-full rounded-full bg-m-teal" style={{ width: `${(n / byCountry[0][1]) * 100}%` }} />
+                    </span>
+                    <span className="w-5 text-right font-data text-m-muted">{n}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+      </ContextPanel>
     </div>
   );
 }

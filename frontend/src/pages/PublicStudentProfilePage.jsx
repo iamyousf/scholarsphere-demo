@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { GraduationCap, MapPin, Briefcase, Award, Target } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { Award, Briefcase, GraduationCap, MapPin, Sparkles, Target } from 'lucide-react';
 import { getAvatarUrl } from '../utils/avatar';
-import { DemoBadge, LoadingState, ErrorState } from '../components/ui/Primitives';
+import { DemoBadge, ErrorState, LoadingState, Panel, PanelTitle } from '../components/ui/Primitives';
+import Ring from '../components/meridian/Ring';
+import { NoContextPanel } from '../components/shell/ShellContext';
 import api from '../services/api';
 
 export default function PublicStudentProfilePage() {
@@ -26,121 +28,92 @@ export default function PublicStudentProfilePage() {
 
   useEffect(() => {
     loadStudent();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  if (loading) return <LoadingState message="Loading student profile..." />;
+  if (loading) return <LoadingState message="Loading student profile…" />;
   if (error || !student) return <ErrorState message={error} onRetry={loadStudent} />;
 
+  const skills = student.skills || student.interests || [];
+
   return (
-    <div className="space-y-4">
-      <div className="bg-white rounded-xl border border-campus-border shadow-xs overflow-hidden">
-        <div className="h-28 bg-forest-900 border-b border-forest-950" />
-        <div className="px-6 pb-6">
-          <div className="-mt-12 mb-3 flex items-end justify-between gap-3">
-            <img
-              src={getAvatarUrl(student)}
-              alt={student.name}
-              className="w-24 h-24 rounded-full border-4 border-white bg-campus-subtle object-cover"
-            />
+    <div className="space-y-5">
+      <NoContextPanel />
+      <section className="overflow-hidden rounded-xl border border-m-line bg-m-panel/[0.94]" aria-labelledby="pub-name">
+        <div
+          aria-hidden
+          className="h-28 sm:h-36"
+          style={{
+            backgroundImage: 'linear-gradient(rgb(var(--m-line)) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--m-line)) 1px, transparent 1px)',
+            backgroundSize: '28px 28px',
+          }}
+        />
+        <div className="px-5 pb-6 sm:px-7">
+          <div className="-mt-12 flex flex-wrap items-end justify-between gap-3">
+            <img src={getAvatarUrl(student)} alt={student.name} className="h-24 w-24 rounded-full border-4 border-m-panel object-cover" />
             <div className="flex items-center gap-2">
-              {student.is_demo && <DemoBadge label="Demo Profile" />}
-              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-campus-subtle border border-campus-border text-slate-700">
-                Applicant
-              </span>
+              {student.is_demo && <DemoBadge label="Demo profile" />}
+              <span className="rounded-full border border-m-line px-2.5 py-0.5 text-[11px] font-semibold text-m-body">Applicant</span>
             </div>
           </div>
-
-          <h1 className="font-serif text-xl font-semibold text-slate-900">{student.name}</h1>
-          <p className="text-xs text-slate-600 mt-0.5">{student.headline}</p>
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-2 tabular-nums">
-            <span className="flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5" />
-              {student.country_of_origin}
-            </span>
-            <span>·</span>
-            <span className="flex items-center gap-1">
-              <GraduationCap className="w-3.5 h-3.5" />
-              {student.university}
-            </span>
-            <span>·</span>
-            <span>GPA {Number(student.gpa).toFixed(2)}</span>
+          <h1 id="pub-name" className="mt-3 font-display text-2xl font-medium tracking-tight text-m-ink sm:text-3xl">{student.name}</h1>
+          <p className="mt-1 text-sm text-m-body">{student.headline}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-m-muted">
+            <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" aria-hidden />{student.country_of_origin}</span>
+            <span className="flex items-center gap-1"><GraduationCap className="h-3.5 w-3.5" aria-hidden />{student.university}</span>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-6 border-t border-m-line pt-5">
+            <Ring value={Number(student.gpa || 0)} max={4} display={Number(student.gpa || 0).toFixed(2)} size={56} tone="gold" label="GPA" sublabel="out of 4.0" />
+            <Ring value={(student.achievements || []).length} max={Math.max(3, (student.achievements || []).length)} size={56} tone="teal" label="Honours" sublabel="listed on profile" />
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="bg-white rounded-xl border border-campus-border shadow-xs p-5 space-y-3">
-        <h2 className="font-serif text-base font-semibold text-slate-900">About & Goals</h2>
-        <p className="text-xs text-slate-700 leading-relaxed">{student.bio}</p>
+      <Panel>
+        <PanelTitle>About and goals</PanelTitle>
+        <p className="max-w-[68ch] text-[15px] leading-7 text-m-body">{student.bio}</p>
         {student.goals && (
-          <div className="bg-campus-subtle border border-campus-border rounded-lg p-3 text-xs text-slate-800 flex items-start gap-2">
-            <Target className="w-4 h-4 text-forest-800 flex-shrink-0 mt-0.5" />
-            <span>{student.goals}</span>
-          </div>
+          <p className="mt-3 flex items-start gap-2 rounded-lg border border-m-teal/35 bg-m-teal/[0.06] p-3 text-sm text-m-ink">
+            <Target className="mt-0.5 h-4 w-4 shrink-0 text-m-teal" aria-hidden /> {student.goals}
+          </p>
         )}
-      </div>
+      </Panel>
 
       {(student.education?.length > 0 || student.experience?.length > 0) && (
-        <div className="bg-white rounded-xl border border-campus-border shadow-xs p-5 space-y-4">
-          {student.education?.length > 0 && (
-            <div className="space-y-2">
-              <h2 className="font-serif text-base font-semibold text-slate-900">Education</h2>
-              {student.education.map((ed, idx) => (
-                <div key={idx} className="flex items-start gap-2.5 text-xs">
-                  <GraduationCap className="w-4 h-4 text-forest-800 mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-slate-900">{ed.school}</p>
-                    <p className="text-slate-600">
-                      {ed.degree} · {ed.field} ({ed.year})
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {student.experience?.length > 0 && (
-            <div className="space-y-2 pt-3 border-t border-campus-border">
-              <h2 className="font-serif text-base font-semibold text-slate-900">Experience</h2>
-              {student.experience.map((ex, idx) => (
-                <div key={idx} className="flex items-start gap-2.5 text-xs">
-                  <Briefcase className="w-4 h-4 text-slate-500 mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-slate-900">
-                      {ex.role} · {ex.org}
-                    </p>
-                    <p className="text-[11px] text-slate-500">{ex.period}</p>
-                    <p className="text-slate-600 mt-0.5">{ex.summary}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <Panel>
+          <PanelTitle icon={GraduationCap}>Education and experience</PanelTitle>
+          <ol className="relative space-y-5 border-l border-m-line pl-5">
+            {(student.education || []).map((ed, i) => (
+              <li key={`e${i}`} className="relative">
+                <span aria-hidden className="absolute -left-[25px] top-1 h-2.5 w-2.5 rounded-full border-2 border-m-teal bg-m-panel" />
+                <p className="font-semibold text-m-ink">{ed.school}</p>
+                <p className="text-sm text-m-body">{ed.degree} · {ed.field}</p>
+                {ed.year && <p className="font-data text-xs text-m-muted">{ed.year}</p>}
+              </li>
+            ))}
+            {(student.experience || []).map((ex, i) => (
+              <li key={`x${i}`} className="relative">
+                <span aria-hidden className="absolute -left-[25px] top-1 h-2.5 w-2.5 rounded-full border-2 border-m-gold bg-m-panel" />
+                <p className="flex items-center gap-1.5 font-semibold text-m-ink"><Briefcase className="h-3.5 w-3.5 text-m-muted" aria-hidden />{ex.role}</p>
+                <p className="text-sm text-m-body">{ex.org}</p>
+                {ex.period && <p className="font-data text-xs text-m-muted">{ex.period}</p>}
+                {ex.summary && <p className="mt-1 text-sm text-m-body">{ex.summary}</p>}
+              </li>
+            ))}
+          </ol>
+        </Panel>
       )}
 
-      {student.achievements?.length > 0 && (
-        <div className="bg-white rounded-xl border border-campus-border shadow-xs p-5 space-y-2">
-          <h2 className="font-serif text-base font-semibold text-slate-900">Honors & Skills</h2>
+      {(student.achievements?.length > 0 || skills.length > 0) && (
+        <Panel>
+          <PanelTitle icon={Sparkles}>Honours and skills</PanelTitle>
           <div className="flex flex-wrap gap-1.5">
-            {student.achievements.map((a, idx) => (
-              <span
-                key={idx}
-                className="text-[11px] font-medium px-2.5 py-0.5 rounded bg-forest-50 text-forest-900 border border-forest-200 inline-flex items-center gap-1"
-              >
-                <Award className="w-3 h-3" />
-                {a}
-              </span>
+            {(student.achievements || []).map((a) => (
+              <span key={a} className="inline-flex items-center gap-1 rounded border border-m-gold/40 px-2 py-0.5 text-xs text-m-gold"><Award className="h-3 w-3" aria-hidden />{a}</span>
             ))}
-            {(student.skills || student.interests || []).map((sk, idx) => (
-              <span
-                key={`sk-${idx}`}
-                className="text-[11px] font-medium px-2.5 py-0.5 rounded bg-campus-subtle text-slate-700 border border-campus-border"
-              >
-                {sk}
-              </span>
-            ))}
+            {skills.map((sk) => <span key={sk} className="rounded border border-m-line px-2 py-0.5 text-xs text-m-body">{sk}</span>)}
           </div>
-        </div>
+        </Panel>
       )}
     </div>
   );

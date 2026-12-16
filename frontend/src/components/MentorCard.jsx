@@ -1,102 +1,90 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Star, Award, ArrowRight, Sparkles } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ArrowRight, Award, MapPin, Star } from 'lucide-react';
 import { getAvatarUrl } from '../utils/avatar';
 import { DemoBadge, VerifiedFeedbackBadge } from './ui/Primitives';
 
+/** Meridian mentor card. Props unchanged. */
 export default function MentorCard({ mentor }) {
   const isDemo = mentor.email?.endsWith('@demo.com') || mentor.is_demo;
+  const href = `/mentors/${mentor.id}`;
 
   return (
-    <article className="bg-white rounded-xl border border-campus-border shadow-xs hover:border-slate-300 transition-colors p-4 sm:p-5 flex flex-col justify-between space-y-4">
-      <div>
-        <div className="flex items-start gap-3.5">
-          <div className="relative flex-shrink-0">
-            <img
-              src={getAvatarUrl(mentor)}
-              alt={mentor.name}
-              className="w-14 h-14 rounded-full border border-campus-border bg-campus-subtle object-cover"
-            />
+    <motion.article
+      whileHover={{ y: -2 }}
+      transition={{ duration: 0.18 }}
+      className="group flex h-full flex-col rounded-xl border border-m-line bg-m-panel/[0.94] p-4 transition-colors duration-150 hover:border-m-line-strong sm:p-5"
+    >
+      <div className="flex items-start gap-3.5">
+        <motion.div layoutId={`mentor-avatar-${mentor.id}`} className="relative shrink-0">
+          <img
+            src={getAvatarUrl(mentor)}
+            alt=""
+            loading="lazy"
+            className={`h-14 w-14 rounded-full border object-cover ${mentor.feedback_verified ? 'border-m-teal ring-2 ring-m-teal/30' : 'border-m-line'}`}
+          />
+        </motion.div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Link to={href} state={{ preview: mentor }} className="m-focus truncate rounded font-display text-[17px] font-medium text-m-ink hover:text-m-teal">
+              {mentor.name}
+            </Link>
+            {isDemo && <DemoBadge />}
           </div>
-
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <Link
-                    to={`/mentors/${mentor.id}`}
-                    className="font-serif font-semibold text-slate-900 text-base hover:text-forest-900 hover:underline transition-colors truncate"
-                  >
-                    {mentor.name}
-                  </Link>
-                  {isDemo && <DemoBadge />}
-                </div>
-              </div>
-              {mentor.first_session_free && (
-                <span className="flex-shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-forest-50 text-forest-900 border border-forest-200 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-forest-700" />
-                  <span>1st Call Free</span>
-                </span>
-              )}
-            </div>
-
-            <p className="text-xs text-forest-900 font-semibold truncate flex items-center gap-1 mt-1">
-              <Award className="w-3.5 h-3.5 text-forest-800 flex-shrink-0" />
-              <span>{mentor.scholarship_they_hold}</span>
-            </p>
-
-            <p className="text-[11px] text-slate-500 truncate mt-0.5">
-              {mentor.current_university} · {mentor.country}
-            </p>
-          </div>
-        </div>
-
-        <p className="text-xs text-slate-600 line-clamp-2 mt-3 leading-relaxed">
-          {mentor.bio}
-        </p>
-
-        <div className="flex flex-wrap gap-1.5 mt-3">
-          {mentor.feedback_verified && (
-            <VerifiedFeedbackBadge
-              verified={true}
-              count={mentor.non_demo_reviews_count}
-              rating={mentor.non_demo_average_rating}
-              compact={true}
-            />
-          )}
-          {(mentor.service_categories || []).slice(0, 3).map((cat, idx) => (
-            <span
-              key={idx}
-              className="text-[10px] font-medium bg-campus-subtle text-slate-700 border border-campus-border px-2 py-0.5 rounded"
-            >
-              {cat}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <div className="pt-3 border-t border-campus-border flex items-center justify-between gap-2 text-xs">
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-1.5 tabular-nums">
-            <span className="font-bold text-slate-900 flex items-center gap-1 text-xs">
-              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-              {Number(mentor.rating).toFixed(1)}
-            </span>
-            <span className="text-[11px] text-slate-500">({mentor.total_reviews} reviews)</span>
-          </div>
-          <p className="text-[11px] text-slate-500 tabular-nums">
-            Services from <strong className="text-slate-900">${mentor.starting_price}</strong>
+          <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-semibold text-m-teal">
+            <Award className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{mentor.scholarship_they_hold}</span>
+          </p>
+          <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-m-muted">
+            <MapPin className="h-3 w-3 shrink-0" aria-hidden />
+            <span className="truncate">{mentor.current_university} · {mentor.country}</span>
           </p>
         </div>
+      </div>
 
+      <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-m-body">{mentor.bio}</p>
+
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {mentor.feedback_verified && (
+          <VerifiedFeedbackBadge verified count={mentor.non_demo_reviews_count} rating={mentor.non_demo_average_rating} compact />
+        )}
+        {(mentor.service_categories || []).slice(0, 3).map((cat) => (
+          <span key={cat} className="rounded border border-m-line px-1.5 py-0.5 text-[10.5px] text-m-body">
+            {cat}
+          </span>
+        ))}
+      </div>
+
+      <div className="flex-1" aria-hidden />
+      <div className="mt-4 flex items-center justify-between gap-2 border-t border-m-line pt-3 text-xs">
+        <div>
+          <p className="flex items-center gap-1.5">
+            <Star className="h-3.5 w-3.5 fill-m-gold text-m-gold" aria-hidden />
+            <span className="font-data text-m-ink">{Number(mentor.rating).toFixed(1)}</span>
+            <span className="text-[11px] text-m-muted">
+              (<span className="font-data">{mentor.total_reviews}</span> reviews)
+            </span>
+          </p>
+          <p className="mt-0.5 text-[11px] text-m-muted">
+            {mentor.first_session_free ? (
+              <span className="font-semibold text-m-teal">First call free</span>
+            ) : (
+              <>Services from <span className="font-data text-m-ink">${mentor.starting_price}</span></>
+            )}
+            {mentor.first_session_free && mentor.starting_price != null && (
+              <> · from <span className="font-data text-m-ink">${mentor.starting_price}</span></>
+            )}
+          </p>
+        </div>
         <Link
-          to={`/mentors/${mentor.id}`}
-          className="px-3.5 py-2 bg-forest-900 hover:bg-forest-950 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 transition-colors"
+          to={href}
+          state={{ preview: mentor }}
+          className="m-focus inline-flex h-9 items-center gap-1 rounded-lg bg-m-teal/10 px-3 text-xs font-semibold text-m-teal transition-colors hover:bg-m-teal/15"
         >
-          <span>Profile</span>
-          <ArrowRight className="w-3.5 h-3.5" />
+          Profile <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
         </Link>
       </div>
-    </article>
+    </motion.article>
   );
 }

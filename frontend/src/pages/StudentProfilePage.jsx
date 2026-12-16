@@ -1,28 +1,48 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
-  GraduationCap,
-  Sparkles,
-  CheckCircle2,
   AlertCircle,
-  Loader2,
   ArrowRight,
-  Briefcase,
   Award,
-  Languages,
-  Target,
+  Briefcase,
+  ExternalLink,
   FileCheck2,
-  ExternalLink
+  GraduationCap,
+  Languages,
+  Loader2,
+  Pencil,
+  Sparkles,
+  Target,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getAvatarUrl } from '../utils/avatar';
-import { DemoBadge } from '../components/ui/Primitives';
+import { profileCompletion } from '../utils/engagement';
+import { DemoBadge, Panel, PanelTitle } from '../components/ui/Primitives';
+import { Button, EASE, SuccessCheck } from '../components/meridian';
+import Ring from '../components/meridian/Ring';
+import Tabs from '../components/meridian/Tabs';
+import { ContextPanel } from '../components/shell/ShellContext';
+
+const FIELDS = ['Computer Science', 'Data Science', 'Engineering', 'Business', 'Medicine', 'Public Health', 'Law', 'Architecture'];
+const ORIGINS = ['Pakistan', 'India', 'Nigeria', 'Egypt', 'Philippines', 'Bangladesh', 'Kenya'];
+
+function Field({ id, label, hint, children }) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-xs font-semibold text-m-body">
+        {label} {hint && <span className="font-normal text-m-teal">{hint}</span>}
+      </label>
+      {children}
+    </div>
+  );
+}
 
 export default function StudentProfilePage() {
   const { user, updateStudentProfile } = useAuth();
   const navigate = useNavigate();
-
   const profile = user?.student_profile;
+  const [tab, setTab] = useState('profile');
 
   const [name, setName] = useState(user?.name || '');
   const [headline, setHeadline] = useState(user?.headline || '');
@@ -37,16 +57,10 @@ export default function StudentProfilePage() {
   );
   const [ieltsToeflScore, setIeltsToeflScore] = useState(profile?.ielts_toefl_score || '');
   const [goals, setGoals] = useState(profile?.goals || '');
-  const [skillsText, setSkillsText] = useState(
-    Array.isArray(profile?.skills) ? profile.skills.join(', ') : ''
-  );
-  const [achievementsText, setAchievementsText] = useState(
-    Array.isArray(profile?.achievements) ? profile.achievements.join(', ') : ''
-  );
+  const [skillsText, setSkillsText] = useState(Array.isArray(profile?.skills) ? profile.skills.join(', ') : '');
+  const [achievementsText, setAchievementsText] = useState(Array.isArray(profile?.achievements) ? profile.achievements.join(', ') : '');
   const [languagesText, setLanguagesText] = useState(
-    Array.isArray(profile?.languages)
-      ? profile.languages.map((l) => `${l.language} (${l.proficiency})`).join(', ')
-      : ''
+    Array.isArray(profile?.languages) ? profile.languages.map((l) => `${l.language} (${l.proficiency})`).join(', ') : ''
   );
   const [bio, setBio] = useState(profile?.bio || '');
 
@@ -66,23 +80,15 @@ export default function StudentProfilePage() {
         setDegreeLevel(sp.degree_level || 'graduate');
         setGpa(sp.gpa?.toString() || '3.5');
         setBudgetRange(sp.budget_range || 'Fully funded only');
-        setPreferredCountries(
-          Array.isArray(sp.preferred_countries) ? sp.preferred_countries.join(', ') : 'Germany, Canada'
-        );
+        setPreferredCountries(Array.isArray(sp.preferred_countries) ? sp.preferred_countries.join(', ') : 'Germany, Canada');
         setIeltsToeflScore(sp.ielts_toefl_score || '');
         setGoals(sp.goals || '');
         setSkillsText(
-          Array.isArray(sp.skills) && sp.skills.length > 0
-            ? sp.skills.join(', ')
-            : Array.isArray(sp.interests)
-            ? sp.interests.join(', ')
-            : ''
+          Array.isArray(sp.skills) && sp.skills.length > 0 ? sp.skills.join(', ') : Array.isArray(sp.interests) ? sp.interests.join(', ') : ''
         );
         setAchievementsText(Array.isArray(sp.achievements) ? sp.achievements.join(', ') : '');
         setLanguagesText(
-          Array.isArray(sp.languages)
-            ? sp.languages.map((l) => `${l.language}${l.proficiency ? ` (${l.proficiency})` : ''}`).join(', ')
-            : ''
+          Array.isArray(sp.languages) ? sp.languages.map((l) => `${l.language}${l.proficiency ? ` (${l.proficiency})` : ''}`).join(', ') : ''
         );
         setBio(sp.bio || '');
       }
@@ -94,25 +100,16 @@ export default function StudentProfilePage() {
     setSaving(true);
     setSuccessMsg('');
     setErrorMsg('');
-
     try {
-      const skillsArr = skillsText
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-      const achievementsArr = achievementsText
-        .split(',')
-        .map((a) => a.trim())
-        .filter(Boolean);
+      const skillsArr = skillsText.split(',').map((s) => s.trim()).filter(Boolean);
+      const achievementsArr = achievementsText.split(',').map((a) => a.trim()).filter(Boolean);
       const languagesArr = languagesText
         .split(',')
         .map((entry) => entry.trim())
         .filter(Boolean)
         .map((entry) => {
           const match = entry.match(/^(.+?)\s*\((.+)\)$/);
-          return match
-            ? { language: match[1].trim(), proficiency: match[2].trim() }
-            : { language: entry, proficiency: 'Fluent' };
+          return match ? { language: match[1].trim(), proficiency: match[2].trim() } : { language: entry, proficiency: 'Fluent' };
         });
 
       await updateStudentProfile({
@@ -124,10 +121,7 @@ export default function StudentProfilePage() {
         degree_level: degreeLevel,
         gpa: parseFloat(gpa),
         budget_range: budgetRange,
-        preferred_countries: preferredCountries
-          .split(',')
-          .map((c) => c.trim())
-          .filter(Boolean),
+        preferred_countries: preferredCountries.split(',').map((c) => c.trim()).filter(Boolean),
         ielts_toefl_score: ieltsToeflScore,
         goals,
         skills: skillsArr,
@@ -136,8 +130,7 @@ export default function StudentProfilePage() {
         languages: languagesArr,
         bio,
       });
-
-      setSuccessMsg('Academic profile saved. Your scholarship recommendations and completion score are updated.');
+      setSuccessMsg('Profile saved. Your match scores and completion are updated.');
     } catch (err) {
       console.error('Update profile error:', err);
       setErrorMsg(err.response?.data?.error || 'Failed to update profile.');
@@ -147,471 +140,248 @@ export default function StudentProfilePage() {
   };
 
   const isDemo = user?.email?.endsWith('@demo.com') || user?.is_demo;
-  const completionPct = user?.student_profile?.profile_completion_percent ?? 0;
+  const pc = profileCompletion(user);
+  const sp = profile || {};
+  const skills = (sp.skills?.length ? sp.skills : sp.interests) || [];
 
   return (
-    <div className="space-y-4">
-      {/* Live Matching Tip Callout */}
-      <div className="bg-forest-900 text-white rounded-xl border border-forest-950 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="flex items-start gap-2.5">
-          <Sparkles className="w-4 h-4 text-emerald-300 flex-shrink-0 mt-0.5" />
-          <div>
-            <h2 className="font-semibold text-xs uppercase tracking-wider text-emerald-200">
-              Live Recommendation Calibration
-            </h2>
-            <p className="text-xs text-emerald-50 mt-0.5 leading-relaxed">
-              Update your <strong>GPA</strong>, <strong>Field of Study</strong>, or <strong>Preferred Countries</strong> and save to recalculate your 0–100 match scores.
-            </p>
-          </div>
+    <div className="space-y-5">
+      {/* Profile header */}
+      <section className="overflow-hidden rounded-xl border border-m-line bg-m-panel/[0.94]" aria-labelledby="student-name">
+        <div className="relative h-28 bg-m-raised sm:h-40">
+          {sp.cover_image_url && <img src={sp.cover_image_url} alt="" className="h-full w-full object-cover opacity-80" />}
+          <span aria-hidden className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgb(var(--m-panel) / 0) 30%, rgb(var(--m-panel)) 100%)' }} />
         </div>
-        <button
-          type="button"
-          onClick={() => navigate('/dashboard')}
-          className="px-3.5 py-2 bg-white text-forest-900 font-semibold text-xs rounded-lg hover:bg-campus-subtle transition-colors whitespace-nowrap flex items-center gap-1.5"
-        >
-          <span>View Feed</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {/* Main Profile Card */}
-      <div className="bg-white rounded-xl border border-campus-border shadow-xs overflow-hidden">
-        {user?.student_profile?.cover_image_url ? (
-          <div className="h-28 bg-forest-900 border-b border-campus-border overflow-hidden">
-            <img
-              src={user.student_profile.cover_image_url}
-              alt="Profile cover"
-              className="w-full h-full object-cover opacity-90"
+        <div className="px-5 pb-5 sm:px-7">
+          <div className="-mt-12 flex flex-wrap items-end justify-between gap-3">
+            <img src={getAvatarUrl(user)} alt={user?.name} className="h-24 w-24 rounded-full border-4 border-m-panel object-cover" />
+            <div className="flex flex-wrap gap-2">
+              {user?.id && (
+                <Button to={`/students/${user.id}`} variant="secondary" size="sm">
+                  Public view <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                </Button>
+              )}
+              <Button size="sm" onClick={() => setTab('edit')}>
+                <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit profile
+              </Button>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <h1 id="student-name" className="font-display text-2xl font-medium tracking-tight text-m-ink sm:text-3xl">{user?.name}</h1>
+            {isDemo && <DemoBadge label="Demo profile" />}
+          </div>
+          <p className="mt-1 text-sm text-m-body">{user?.headline || 'Student'}</p>
+          <div className="mt-5 grid grid-cols-2 gap-4 border-t border-m-line pt-5 sm:grid-cols-3">
+            <Ring value={pc.percent} suffix="%" size={58} label="Profile" sublabel={pc.next ? 'tap Edit to finish' : 'complete'} />
+            <Ring value={Number(sp.gpa || 0)} max={4} display={Number(sp.gpa || 0).toFixed(2)} size={58} tone="gold" label="GPA" sublabel="out of 4.0" />
+            <Ring
+              value={(sp.preferred_countries || []).length}
+              max={Math.max(3, (sp.preferred_countries || []).length)}
+              size={58}
+              tone="muted"
+              label="Target countries"
+              sublabel={(sp.preferred_countries || []).slice(0, 2).join(', ') || 'none yet'}
             />
           </div>
-        ) : (
-          <div className="h-24 bg-forest-900 border-b border-forest-950" />
-        )}
+        </div>
+      </section>
 
-        <div className="p-5 sm:p-6 space-y-5">
-          <div className="-mt-12 flex flex-wrap items-end justify-between gap-3 pb-4 border-b border-campus-border">
-            <div className="flex items-end gap-3.5 min-w-0">
-              <img
-                src={getAvatarUrl(user)}
-                alt={user?.name}
-                className="w-20 h-20 rounded-full border-4 border-white bg-campus-subtle object-cover flex-shrink-0"
-              />
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="font-serif font-semibold text-slate-900 text-lg">{user?.name}</h1>
-                  {isDemo && <DemoBadge label="Demo Profile" />}
-                </div>
-                <p className="text-xs text-slate-500 truncate">{user?.headline || 'Student Profile'}</p>
-              </div>
-            </div>
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'profile', label: 'Profile' }, { id: 'edit', label: 'Edit' }]} />
 
-            {user?.id && (
-              <Link
-                to={`/students/${user.id}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-campus-border bg-campus-subtle hover:bg-campus-muted text-xs font-semibold text-slate-800"
-              >
-                <span>Preview Public Profile</span>
-                <ExternalLink className="w-3 h-3" />
-              </Link>
-            )}
-          </div>
-
-          {/* Profile Completion Meter */}
-          <div className="bg-campus-canvas border border-campus-border rounded-xl p-3.5 space-y-1.5">
-            <div className="flex items-center justify-between text-xs tabular-nums">
-              <span className="font-semibold text-slate-800">Profile Completion</span>
-              <span className="font-bold text-forest-900">{completionPct}% Complete</span>
-            </div>
-            <div className="w-full h-2 bg-white border border-campus-border rounded-full overflow-hidden">
-              <div
-                className="h-full bg-forest-800 rounded-full transition-all"
-                style={{ width: `${Math.min(100, completionPct)}%` }}
-              />
-            </div>
-          </div>
-
-          {/* LinkedIn-Style Academic Overview */}
-          <div className="space-y-4 pb-4 border-b border-campus-border">
-            <div>
-              <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">About</h2>
-              <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
-                {user?.student_profile?.bio || 'No academic bio provided yet.'}
-              </p>
-              {user?.student_profile?.goals && (
-                <div className="mt-2 bg-campus-subtle border border-campus-border rounded-lg p-2.5 text-xs text-slate-800 flex items-start gap-2">
-                  <Target className="w-3.5 h-3.5 text-forest-800 flex-shrink-0 mt-0.5" />
-                  <span>{user.student_profile.goals}</span>
-                </div>
+      <AnimatePresence mode="wait" initial={false}>
+        {tab === 'profile' ? (
+          <motion.div key="view" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, ease: EASE }} className="space-y-4">
+            <Panel>
+              <PanelTitle>About</PanelTitle>
+              <p className="max-w-[68ch] whitespace-pre-line text-[15px] leading-7 text-m-body">{sp.bio || 'No bio yet. Mentors read this first.'}</p>
+              {sp.goals && (
+                <p className="mt-3 flex items-start gap-2 rounded-lg border border-m-teal/35 bg-m-teal/[0.06] p-3 text-sm text-m-ink">
+                  <Target className="mt-0.5 h-4 w-4 shrink-0 text-m-teal" aria-hidden /> {sp.goals}
+                </p>
               )}
-            </div>
+            </Panel>
 
-            <div>
-              <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Education</h2>
-              <div className="space-y-2.5">
-                <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-forest-50 border border-forest-200 flex items-center justify-center text-forest-900 flex-shrink-0">
-                    <GraduationCap className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-xs text-slate-900">
-                      {user?.student_profile?.university || 'University not specified'}
-                    </h3>
-                    <p className="text-[11px] text-slate-600 capitalize">
-                      {user?.student_profile?.field_of_study} · {user?.student_profile?.degree_level}
-                    </p>
-                    <p className="text-[10px] text-slate-500 tabular-nums">
-                      Class of {user?.student_profile?.graduation_year || '2026'}
-                    </p>
-                  </div>
-                </div>
-                {(user?.student_profile?.experience || []).map((ex, idx) => (
-                  <div key={idx} className="flex items-start gap-3 pt-2 border-t border-campus-border">
-                    <div className="w-9 h-9 rounded-lg bg-campus-subtle border border-campus-border flex items-center justify-center text-slate-600 flex-shrink-0">
-                      <Briefcase className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-xs text-slate-900">
-                        {ex.role} · {ex.org}
-                      </h3>
-                      <p className="text-[10px] text-slate-500">{ex.period}</p>
-                      <p className="text-[11px] text-slate-600 mt-0.5">{ex.summary}</p>
-                    </div>
-                  </div>
+            <Panel>
+              <PanelTitle icon={GraduationCap}>Education and experience</PanelTitle>
+              <ol className="relative space-y-5 border-l border-m-line pl-5">
+                <li className="relative">
+                  <span aria-hidden className="absolute -left-[25px] top-1 h-2.5 w-2.5 rounded-full border-2 border-m-teal bg-m-panel" />
+                  <p className="font-semibold text-m-ink">{sp.university || 'University not set'}</p>
+                  <p className="text-sm capitalize text-m-body">{sp.field_of_study} · {sp.degree_level}</p>
+                  <p className="font-data text-xs text-m-muted">Class of {sp.graduation_year || '–'}</p>
+                </li>
+                {(sp.experience || []).map((ex, i) => (
+                  <li key={i} className="relative">
+                    <span aria-hidden className="absolute -left-[25px] top-1 h-2.5 w-2.5 rounded-full border-2 border-m-gold bg-m-panel" />
+                    <p className="flex items-center gap-1.5 font-semibold text-m-ink"><Briefcase className="h-3.5 w-3.5 text-m-muted" aria-hidden />{ex.role}</p>
+                    <p className="text-sm text-m-body">{ex.org}</p>
+                    {ex.period && <p className="font-data text-xs text-m-muted">{ex.period}</p>}
+                    {ex.summary && <p className="mt-1 text-sm text-m-body">{ex.summary}</p>}
+                  </li>
                 ))}
-              </div>
+              </ol>
+            </Panel>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <Panel>
+                <PanelTitle icon={Sparkles}>Skills and interests</PanelTitle>
+                <div className="flex flex-wrap gap-1.5">
+                  {skills.length ? skills.map((t) => <span key={t} className="rounded border border-m-line px-2 py-0.5 text-xs text-m-body">{t}</span>) : <span className="text-xs text-m-muted">Add a few skills in Edit.</span>}
+                </div>
+              </Panel>
+              <Panel>
+                <PanelTitle icon={Languages}>Languages and honours</PanelTitle>
+                <div className="flex flex-wrap gap-1.5">
+                  {(sp.languages || []).map((l) => (
+                    <span key={l.language} className="rounded border border-m-line px-2 py-0.5 text-xs text-m-body">{l.language} <span className="text-m-muted">({l.proficiency})</span></span>
+                  ))}
+                  {(sp.achievements || []).map((a) => (
+                    <span key={a} className="inline-flex items-center gap-1 rounded border border-m-gold/40 px-2 py-0.5 text-xs text-m-gold"><Award className="h-3 w-3" aria-hidden />{a}</span>
+                  ))}
+                </div>
+              </Panel>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                  Skills & Interests
-                </h2>
-                <div className="flex flex-wrap gap-1.5">
-                  {(
-                    (user?.student_profile?.skills?.length ? user.student_profile.skills : user?.student_profile?.interests) || [
-                      'Research',
-                      'Academic Writing',
-                    ]
-                  ).map((tag, idx) => (
-                    <span
-                      key={idx}
-                      className="text-[11px] font-medium px-2.5 py-0.5 rounded bg-campus-subtle text-slate-700 border border-campus-border"
-                    >
-                      {tag}
-                    </span>
+            {(sp.documents || []).length > 0 && (
+              <Panel>
+                <PanelTitle icon={FileCheck2}>Document portfolio</PanelTitle>
+                <ul className="grid gap-2 sm:grid-cols-3">
+                  {sp.documents.map((doc) => (
+                    <li key={doc.name} className="flex items-center justify-between gap-2 rounded-lg border border-m-line bg-m-raised/50 px-3 py-2 text-xs">
+                      <span className="truncate text-m-ink">{doc.name}</span>
+                      <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${doc.status === 'Ready' ? 'bg-m-teal/10 text-m-teal' : 'bg-m-gold/10 text-m-gold'}`}>{doc.status}</span>
+                    </li>
                   ))}
-                </div>
-              </div>
-
-              <div>
-                <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1">
-                  <Languages className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Languages & Honors</span>
-                </h2>
-                <div className="flex flex-wrap gap-1.5">
-                  {(user?.student_profile?.languages || []).map((l, idx) => (
-                    <span
-                      key={`lang-${idx}`}
-                      className="text-[11px] font-medium px-2.5 py-0.5 rounded bg-white text-slate-700 border border-campus-border"
-                    >
-                      {l.language} ({l.proficiency})
-                    </span>
-                  ))}
-                  {(user?.student_profile?.achievements || []).map((ach, idx) => (
-                    <span
-                      key={`ach-${idx}`}
-                      className="text-[11px] font-medium px-2.5 py-0.5 rounded bg-forest-50 text-forest-900 border border-forest-200 inline-flex items-center gap-1"
-                    >
-                      <Award className="w-3 h-3" />
-                      {ach}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {(user?.student_profile?.documents || []).length > 0 && (
-              <div>
-                <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1">
-                  <FileCheck2 className="w-3.5 h-3.5 text-forest-800" />
-                  <span>Document Portfolio</span>
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {user.student_profile.documents.map((doc, idx) => (
-                    <div
-                      key={idx}
-                      className="px-3 py-2 rounded-lg border border-campus-border bg-campus-canvas flex items-center justify-between text-xs"
-                    >
-                      <span className="font-medium text-slate-800 truncate">{doc.name}</span>
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white border border-campus-border text-forest-900">
-                        {doc.status}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+                </ul>
+              </Panel>
             )}
-          </div>
-
-        {successMsg && (
-          <div className="p-3 bg-forest-50 border border-forest-200 text-forest-900 rounded-lg text-xs flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-forest-800 flex-shrink-0" />
-            <span>{successMsg}</span>
-          </div>
-        )}
-
-        {errorMsg && (
-          <div className="p-3 bg-red-50 border border-red-200 text-red-800 rounded-lg text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSave} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none"
-              />
+          </motion.div>
+        ) : (
+          <motion.form key="edit" onSubmit={handleSave} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, ease: EASE }} className="space-y-4" noValidate={false}>
+            <div className="flex items-start gap-2 rounded-xl border border-m-teal/35 bg-m-teal/[0.06] px-4 py-3 text-xs text-m-ink">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-m-teal" aria-hidden />
+              Changing field, GPA, degree, funding need or countries recalculates every 0–100 match score when you save.
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Country of Origin</label>
-              <select
-                value={countryOfOrigin}
-                onChange={(e) => setCountryOfOrigin(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 outline-none bg-white"
-              >
-                <option value="Pakistan">Pakistan</option>
-                <option value="India">India</option>
-                <option value="Nigeria">Nigeria</option>
-                <option value="Egypt">Egypt</option>
-                <option value="Philippines">Philippines</option>
-                <option value="Bangladesh">Bangladesh</option>
-                <option value="Kenya">Kenya</option>
-              </select>
-            </div>
-          </div>
+            <Panel as="fieldset">
+              <legend className="sr-only">Identity</legend>
+              <PanelTitle>Identity</PanelTitle>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="p-name" label="Full name"><input id="p-name" type="text" required value={name} onChange={(e) => setName(e.target.value)} className="m-input" /></Field>
+                <Field id="p-origin" label="Country of origin">
+                  <select id="p-origin" value={countryOfOrigin} onChange={(e) => setCountryOfOrigin(e.target.value)} className="m-input">
+                    {ORIGINS.map((o) => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </Field>
+                <div className="sm:col-span-2">
+                  <Field id="p-headline" label="Headline">
+                    <input id="p-headline" type="text" value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Computer Science Student @ FAST-NUCES | Aspiring DAAD Scholar" className="m-input" />
+                  </Field>
+                </div>
+              </div>
+            </Panel>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Professional Headline
-            </label>
-            <input
-              type="text"
-              value={headline}
-              onChange={(e) => setHeadline(e.target.value)}
-              placeholder="e.g. Computer Science Student @ FAST-NUCES | Aspiring DAAD Scholar"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 focus:ring-1 focus:ring-forest-800 outline-none"
-            />
-          </div>
+            <Panel as="fieldset">
+              <legend className="sr-only">Academic profile</legend>
+              <PanelTitle>Academic profile · drives your match score</PanelTitle>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="p-uni" label="University"><input id="p-uni" type="text" required value={university} onChange={(e) => setUniversity(e.target.value)} className="m-input" /></Field>
+                <Field id="p-field" label="Field of study" hint="+30">
+                  <select id="p-field" value={fieldOfStudy} onChange={(e) => setFieldOfStudy(e.target.value)} className="m-input">
+                    {FIELDS.map((f) => <option key={f} value={f}>{f}</option>)}
+                  </select>
+                </Field>
+                <Field id="p-gpa" label="GPA (0.0–4.0)" hint="+20">
+                  <input id="p-gpa" type="number" step="0.01" min="1.0" max="4.0" required value={gpa} onChange={(e) => setGpa(e.target.value)} className="m-input font-data" />
+                </Field>
+                <Field id="p-degree" label="Degree level" hint="+15">
+                  <select id="p-degree" value={degreeLevel} onChange={(e) => setDegreeLevel(e.target.value)} className="m-input">
+                    <option value="graduate">Graduate (Masters/PhD)</option>
+                    <option value="undergraduate">Undergraduate (BSc)</option>
+                  </select>
+                </Field>
+                <Field id="p-budget" label="Funding need" hint="+10">
+                  <select id="p-budget" value={budgetRange} onChange={(e) => setBudgetRange(e.target.value)} className="m-input">
+                    <option value="Fully funded only">Fully funded only</option>
+                    <option value="$0-5000">$0 – $5,000</option>
+                    <option value="$5000-15000">$5,000 – $15,000</option>
+                    <option value="$15000+">$15,000+</option>
+                  </select>
+                </Field>
+                <Field id="p-countries" label="Preferred countries" hint="+25">
+                  <input id="p-countries" type="text" value={preferredCountries} onChange={(e) => setPreferredCountries(e.target.value)} placeholder="Germany, Canada, UK" aria-describedby="p-countries-hint" className="m-input" />
+                  <p id="p-countries-hint" className="mt-1 text-[11px] text-m-muted">Comma-separated, e.g. Germany, UK, Canada, USA, Netherlands</p>
+                </Field>
+              </div>
+            </Panel>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-campus-border">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">University</label>
-              <input
-                type="text"
-                required
-                value={university}
-                onChange={(e) => setUniversity(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 outline-none"
-              />
-            </div>
+            <Panel as="fieldset">
+              <legend className="sr-only">Your story</legend>
+              <PanelTitle>Your story</PanelTitle>
+              <div className="space-y-4">
+                <Field id="p-bio" label="Bio"><textarea id="p-bio" rows={4} value={bio} onChange={(e) => setBio(e.target.value)} className="m-input text-sm leading-relaxed" /></Field>
+                <Field id="p-goals" label="Study-abroad goals"><input id="p-goals" type="text" value={goals} onChange={(e) => setGoals(e.target.value)} placeholder="MSc AI in Germany (Fall 2027) on a DAAD scholarship" className="m-input" /></Field>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Field id="p-test" label="IELTS / TOEFL"><input id="p-test" type="text" value={ieltsToeflScore} onChange={(e) => setIeltsToeflScore(e.target.value)} placeholder="IELTS 7.5" className="m-input" /></Field>
+                  <Field id="p-skills" label="Skills"><input id="p-skills" type="text" value={skillsText} onChange={(e) => setSkillsText(e.target.value)} placeholder="Python, ML, SOP writing" className="m-input" /></Field>
+                  <Field id="p-langs" label="Languages"><input id="p-langs" type="text" value={languagesText} onChange={(e) => setLanguagesText(e.target.value)} placeholder="English (Fluent), German (A2)" className="m-input" /></Field>
+                </div>
+                <Field id="p-ach" label="Honours and achievements"><input id="p-ach" type="text" value={achievementsText} onChange={(e) => setAchievementsText(e.target.value)} placeholder="Dean's List 2025, Capstone Best Project" className="m-input" /></Field>
+              </div>
+            </Panel>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Field of Study (+30 match weight)
-              </label>
-              <select
-                value={fieldOfStudy}
-                onChange={(e) => setFieldOfStudy(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 outline-none bg-white font-medium text-slate-800"
-              >
-                <option value="Computer Science">Computer Science</option>
-                <option value="Data Science">Data Science</option>
-                <option value="Engineering">Engineering</option>
-                <option value="Business">Business</option>
-                <option value="Medicine">Medicine</option>
-                <option value="Public Health">Public Health</option>
-                <option value="Law">Law</option>
-                <option value="Architecture">Architecture</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                GPA (0.0–4.0) (+20)
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="1.0"
-                max="4.0"
-                required
-                value={gpa}
-                onChange={(e) => setGpa(e.target.value)}
-                className="w-full px-3 py-2 text-xs font-bold text-forest-900 rounded-lg border border-campus-border focus:border-forest-800 outline-none tabular-nums"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Degree Level (+15)
-              </label>
-              <select
-                value={degreeLevel}
-                onChange={(e) => setDegreeLevel(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 outline-none bg-white"
-              >
-                <option value="graduate">Graduate (Masters/PhD)</option>
-                <option value="undergraduate">Undergraduate (BSc)</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Budget Need (+10)
-              </label>
-              <select
-                value={budgetRange}
-                onChange={(e) => setBudgetRange(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 outline-none bg-white"
-              >
-                <option value="Fully funded only">Fully funded only</option>
-                <option value="$0-5000">$0 - $5,000</option>
-                <option value="$5000-15000">$5,000 - $15,000</option>
-                <option value="$15000+">$15,000+</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Preferred Destination Countries (+25 match weight)
-            </label>
-            <input
-              type="text"
-              value={preferredCountries}
-              onChange={(e) => setPreferredCountries(e.target.value)}
-              placeholder="Germany, Canada, UK, USA, Turkey"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 outline-none"
-            />
-            <p className="text-[11px] text-slate-500 mt-1">
-              Comma-separated: Germany, UK, Canada, USA, Turkey, China, Australia, Netherlands, South Korea, UAE
-            </p>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Academic Bio
-            </label>
-            <textarea
-              rows={3}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Study Abroad Goals
-            </label>
-            <input
-              type="text"
-              value={goals}
-              onChange={(e) => setGoals(e.target.value)}
-              placeholder="e.g., MSc AI in Germany (Fall 2027) on DAAD or TUM scholarship"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 outline-none"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                IELTS / TOEFL Score
-              </label>
-              <input
-                type="text"
-                value={ieltsToeflScore}
-                onChange={(e) => setIeltsToeflScore(e.target.value)}
-                placeholder="e.g., IELTS 7.5"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Skills (comma-separated)
-              </label>
-              <input
-                type="text"
-                value={skillsText}
-                onChange={(e) => setSkillsText(e.target.value)}
-                placeholder="Python, Machine Learning, SOP Writing"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Languages
-              </label>
-              <input
-                type="text"
-                value={languagesText}
-                onChange={(e) => setLanguagesText(e.target.value)}
-                placeholder="English (Fluent), German (A2)"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Academic Honors & Achievements (comma-separated)
-            </label>
-            <input
-              type="text"
-              value={achievementsText}
-              onChange={(e) => setAchievementsText(e.target.value)}
-              placeholder="Dean's List 2025, Capstone Best Project"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 outline-none"
-            />
-          </div>
-
-          <div className="pt-2 flex items-center justify-between">
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-5 py-2.5 bg-forest-900 hover:bg-forest-950 text-white font-semibold text-xs rounded-lg flex items-center gap-2 transition-colors disabled:opacity-75"
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
-                  <span>Saving changes...</span>
-                </>
-              ) : (
-                <span>Save Academic Profile</span>
+            <div aria-live="polite">
+              {successMsg && (
+                <p className="flex items-center gap-2 rounded-lg border border-m-teal/40 bg-m-teal/[0.08] p-3 text-xs text-m-ink">
+                  <SuccessCheck className="h-4 w-4 text-m-teal" /> {successMsg}
+                </p>
               )}
-            </button>
+              {errorMsg && (
+                <p role="alert" className="flex items-center gap-2 rounded-lg border border-m-coral/40 bg-m-coral/10 p-3 text-xs text-m-coral">
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden /> {errorMsg}
+                </p>
+              )}
+            </div>
 
-            <button
-              type="button"
-              onClick={() => navigate('/dashboard')}
-              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-        </div>
-      </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : null}
+                {saving ? 'Saving…' : 'Save profile'}
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => navigate('/dashboard')}>
+                Back to dashboard <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </Button>
+            </div>
+          </motion.form>
+        )}
+      </AnimatePresence>
+
+      <ContextPanel>
+        <Panel>
+          <PanelTitle>Profile strength</PanelTitle>
+          <Ring value={pc.percent} suffix="%" size={72} stroke={6} label="Complete" sublabel={`${pc.done} of ${pc.total} sections filled`} />
+          {pc.missing.length > 0 ? (
+            <ul className="mt-4 space-y-1">
+              {pc.missing.slice(0, 5).map((m) => (
+                <li key={m.key}>
+                  <button type="button" onClick={() => setTab('edit')} className="m-focus w-full rounded-md px-2 py-1.5 text-left text-xs text-m-body hover:bg-m-raised hover:text-m-ink">
+                    <span className="mr-1.5 text-m-teal">+</span>{m.hint}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-xs text-m-teal">Every section is filled in. Nice work.</p>
+          )}
+        </Panel>
+        <Panel>
+          <PanelTitle>See it in action</PanelTitle>
+          <p className="text-xs text-m-body">After saving, your radar re-ranks every scholarship.</p>
+          <Link to="/dashboard" className="m-focus mt-2 inline-flex items-center gap-1 rounded text-xs font-semibold text-m-teal hover:underline">
+            Open your radar <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
+        </Panel>
+      </ContextPanel>
     </div>
   );
 }
