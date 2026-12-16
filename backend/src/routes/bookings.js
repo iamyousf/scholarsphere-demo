@@ -206,4 +206,37 @@ router.get('/mentor-view', authenticate, requireRole('mentor'), async (req, res)
   }
 });
 
+// PATCH /api/bookings/:id/status (mentor updates async booking delivery progress)
+router.patch('/:id/status', authenticate, requireRole('mentor'), async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const { status } = req.body || {};
+    if (!['in_progress', 'completed'].includes(status)) {
+      return res.status(400).json({ error: 'Status must be in_progress or completed.' });
+    }
+    const booking = await prisma.booking.findUnique({
+      where: { id },
+      include: { service: true },
+    });
+    if (!booking || !req.user.mentor_profile || booking.service.mentor_id !== req.user.mentor_profile.id) {
+      return res.status(404).json({ error: 'Booking not found or unauthorized.' });
+    }
+    const updated = await prisma.booking.update({
+      where: { id },
+      data: { status },
+    });
+    await prisma.notification.create({
+      data: {
+        user_id: booking.student_id,
+        type: 'booking_confirmed',
+        message: `${req.user.name} marked your "${booking.service.title}" booking as ${status.replace('_', ' ')}.`,
+      },
+    });
+    res.json({ success: true, booking: updated });
+  } catch (error) {
+    console.error('Update booking status error:', error);
+    res.status(500).json({ error: 'Failed to update booking status.' });
+  }
+});
+
 module.exports = router;

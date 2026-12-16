@@ -9,7 +9,7 @@ import { DemoBadge, LoadingState, ErrorState, EmptyState } from '../components/u
 import api from '../services/api';
 
 export default function MentorDashboardPage() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const toast = useToast();
   const [activeTab, setActiveTab] = useState('sessions');
   const [sessions, setSessions] = useState([]);
@@ -24,6 +24,15 @@ export default function MentorDashboardPage() {
   const [editingNoteId, setEditingNoteId] = useState(null);
   const [noteText, setNoteText] = useState('');
   const [savingNote, setSavingNote] = useState(false);
+
+  const [newService, setNewService] = useState({
+    title: '',
+    category: 'SOP Review',
+    price: '35',
+    delivery_time_days: '3',
+    description: '',
+  });
+  const [addingService, setAddingService] = useState(false);
 
   const fetchMentorData = async () => {
     setLoading(true);
@@ -103,6 +112,43 @@ export default function MentorDashboardPage() {
       fetchMentorData();
     } catch (e) {
       toast.error(e.response?.data?.error || 'Failed to submit response.');
+    }
+  };
+
+  const handleBookingStatus = async (bookingId, status) => {
+    try {
+      await api.patch(`/bookings/${bookingId}/status`, { status });
+      toast.success(`Booking marked as ${status.replace('_', ' ')}.`);
+      fetchMentorData();
+    } catch (e) {
+      toast.error(e.response?.data?.error || 'Failed to update booking status.');
+    }
+  };
+
+  const handleAddService = async (e) => {
+    e.preventDefault();
+    setAddingService(true);
+    try {
+      await api.post('/mentors/services', newService);
+      toast.success('Service package added to your public profile.');
+      setNewService({ title: '', category: 'SOP Review', price: '35', delivery_time_days: '3', description: '' });
+      if (refreshUser) await refreshUser();
+      fetchMentorData();
+    } catch (e) {
+      toast.error(e.response?.data?.error || 'Failed to create service.');
+    } finally {
+      setAddingService(false);
+    }
+  };
+
+  const handleDeleteService = async (serviceId) => {
+    try {
+      await api.delete(`/mentors/services/${serviceId}`);
+      toast.success('Service package removed.');
+      if (refreshUser) await refreshUser();
+      fetchMentorData();
+    } catch (e) {
+      toast.error(e.response?.data?.error || 'Failed to delete service.');
     }
   };
 
@@ -289,7 +335,13 @@ export default function MentorDashboardPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Link
+                      to={`/queries?live_session_id=${s.id}`}
+                      className="px-2.5 py-1.5 rounded-lg border border-campus-border bg-campus-subtle hover:bg-campus-muted text-slate-700 font-semibold text-xs transition-colors"
+                    >
+                      Raise a Query
+                    </Link>
                     {s.status === 'requested' && (
                       <>
                         <button
@@ -499,6 +551,29 @@ export default function MentorDashboardPage() {
                     <strong>Student Notes:</strong> {b.notes}
                   </div>
                 )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-campus-border text-xs">
+                  <span className="text-[11px] text-slate-500 capitalize">
+                    Status: <strong>{String(b.status || 'confirmed').replace('_', ' ')}</strong>
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      to={`/queries?booking_id=${b.id}`}
+                      className="px-2.5 py-1 rounded-lg border border-campus-border bg-campus-subtle hover:bg-campus-muted text-slate-700 font-semibold transition-colors"
+                    >
+                      Raise a Query
+                    </Link>
+                    {b.status !== 'completed' && (
+                      <button
+                        type="button"
+                        onClick={() => handleBookingStatus(b.id, 'completed')}
+                        className="px-3 py-1 bg-forest-900 hover:bg-forest-950 text-white font-semibold rounded-lg transition-colors"
+                      >
+                        Mark Delivered
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             ))
           )}
@@ -578,6 +653,67 @@ export default function MentorDashboardPage() {
             <span className="text-xs text-slate-500">Fixed-rate packages</span>
           </div>
 
+          <form onSubmit={handleAddService} className="p-4 rounded-xl border border-campus-border bg-campus-canvas space-y-3 text-xs">
+            <p className="font-semibold text-slate-900">Add a New Service Package</p>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <input
+                type="text"
+                required
+                value={newService.title}
+                onChange={(e) => setNewService({ ...newService, title: e.target.value })}
+                placeholder="e.g., Full DAAD SOP Critique"
+                className="sm:col-span-2 px-3 py-2 rounded-lg border border-campus-border bg-white outline-none focus:border-forest-800"
+              />
+              <select
+                value={newService.category}
+                onChange={(e) => setNewService({ ...newService, category: e.target.value })}
+                className="px-2.5 py-2 rounded-lg border border-campus-border bg-white outline-none"
+              >
+                <option value="SOP Review">SOP Review</option>
+                <option value="Mock Interview">Mock Interview</option>
+                <option value="Visa Guidance">Visa Guidance</option>
+                <option value="Full Strategy">Full Strategy</option>
+              </select>
+              <div className="flex gap-1.5">
+                <input
+                  type="number"
+                  required
+                  min="5"
+                  value={newService.price}
+                  onChange={(e) => setNewService({ ...newService, price: e.target.value })}
+                  placeholder="$ Price"
+                  className="w-1/2 px-2 py-2 rounded-lg border border-campus-border bg-white outline-none tabular-nums"
+                />
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  value={newService.delivery_time_days}
+                  onChange={(e) => setNewService({ ...newService, delivery_time_days: e.target.value })}
+                  placeholder="Days"
+                  className="w-1/2 px-2 py-2 rounded-lg border border-campus-border bg-white outline-none tabular-nums"
+                />
+              </div>
+            </div>
+            <textarea
+              rows={2}
+              required
+              value={newService.description}
+              onChange={(e) => setNewService({ ...newService, description: e.target.value })}
+              placeholder="Describe deliverables and turnaround..."
+              className="w-full px-3 py-2 rounded-lg border border-campus-border bg-white outline-none resize-none"
+            />
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={addingService}
+                className="px-4 py-1.5 bg-forest-900 hover:bg-forest-950 text-white font-semibold rounded-lg disabled:opacity-50"
+              >
+                {addingService ? 'Adding...' : 'Add Service'}
+              </button>
+            </div>
+          </form>
+
           <div className="space-y-3">
             {(mentorProfile?.services || []).length === 0 ? (
               <p className="text-xs text-slate-500">
@@ -586,7 +722,7 @@ export default function MentorDashboardPage() {
             ) : (
               mentorProfile.services.map((srv, idx) => (
                 <div
-                  key={idx}
+                  key={srv.id || idx}
                   className="p-4 rounded-xl border border-campus-border bg-campus-canvas flex items-center justify-between gap-3"
                 >
                   <div>
@@ -601,7 +737,18 @@ export default function MentorDashboardPage() {
                     <h4 className="font-semibold text-xs text-slate-900 mt-1">{srv.title}</h4>
                     <p className="text-[11px] text-slate-600 mt-0.5">{srv.description}</p>
                   </div>
-                  <span className="text-base font-bold text-slate-900 tabular-nums">${srv.price}</span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-base font-bold text-slate-900 tabular-nums">${srv.price}</span>
+                    {srv.id && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteService(srv.id)}
+                        className="text-[11px] text-red-700 hover:underline font-semibold"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))
             )}

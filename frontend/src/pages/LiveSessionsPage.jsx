@@ -37,6 +37,7 @@ export default function LiveSessionsPage() {
   };
 
   useEffect(() => {
+    if (!isStudent && !isMentor) return;
     fetchSessions();
   }, [isStudent, isMentor]);
 
@@ -196,16 +197,24 @@ export default function LiveSessionsPage() {
                       </div>
                     </div>
 
-                    {session.status === 'confirmed' && (
-                      <button
-                        type="button"
-                        onClick={() => setActiveVideoCall(session)}
-                        className="px-4 py-2 bg-forest-900 hover:bg-forest-950 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 transition-colors"
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Link
+                        to={`/queries?live_session_id=${session.id}${isStudent && partner?.id ? `&mentor_id=${partner.id}` : ''}`}
+                        className="px-2.5 py-1.5 rounded-lg border border-campus-border bg-campus-subtle hover:bg-campus-muted text-slate-700 font-semibold text-xs transition-colors"
                       >
-                        <Video className="w-3.5 h-3.5" />
-                        <span>Join Call</span>
-                      </button>
-                    )}
+                        Raise a Query
+                      </Link>
+                      {session.status === 'confirmed' && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveVideoCall(session)}
+                          className="px-4 py-2 bg-forest-900 hover:bg-forest-950 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 transition-colors"
+                        >
+                          <Video className="w-3.5 h-3.5" />
+                          <span>Join Call</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -269,16 +278,24 @@ export default function LiveSessionsPage() {
                     </div>
                   </div>
 
-                  {recObj?.video_url && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedRecording({ session, recording: recObj })}
-                      className="px-3 py-1.5 bg-forest-50 hover:bg-forest-100 text-forest-900 border border-forest-200 font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5"
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Link
+                      to={`/queries?live_session_id=${session.id}${isStudent && partner?.id ? `&mentor_id=${partner.id}` : ''}`}
+                      className="px-2.5 py-1.5 rounded-lg border border-campus-border bg-campus-subtle hover:bg-campus-muted text-slate-700 font-semibold text-xs transition-colors"
                     >
-                      <Play className="w-3.5 h-3.5" />
-                      <span>Watch Recording</span>
-                    </button>
-                  )}
+                      Raise a Query
+                    </Link>
+                    {recObj?.video_url && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedRecording({ session, recording: recObj })}
+                        className="px-3 py-1.5 bg-forest-50 hover:bg-forest-100 text-forest-900 border border-forest-200 font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>Watch Recording</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {session.meeting_note && (

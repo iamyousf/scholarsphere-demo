@@ -26,7 +26,8 @@ export default function QueriesPage() {
   const [form, setForm] = useState({
     target_mentor_id: searchParams.get('mentor_id') || '',
     booking_id: searchParams.get('booking_id') || '',
-    category: CATEGORIES[0],
+    live_session_id: searchParams.get('live_session_id') || '',
+    category: searchParams.get('live_session_id') ? 'Session Issue' : CATEGORIES[0],
     reason: '',
     description: '',
     evidence_url: '',
@@ -58,11 +59,13 @@ export default function QueriesPage() {
         ...form,
         target_mentor_id: form.target_mentor_id || null,
         booking_id: form.booking_id || null,
+        live_session_id: form.live_session_id || null,
       });
-      toast.success('Query submitted for review.');
+      toast.success('Query submitted for review. All parties have been notified.');
       setForm({
         target_mentor_id: '',
         booking_id: '',
+        live_session_id: '',
         category: CATEGORIES[0],
         reason: '',
         description: '',
@@ -128,7 +131,23 @@ export default function QueriesPage() {
         onSubmit={handleSubmit}
         className="bg-white rounded-xl border border-campus-border shadow-xs p-5 space-y-4"
       >
-        <h2 className="font-serif text-base font-semibold text-slate-900">Submit a New Query</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-serif text-base font-semibold text-slate-900">Submit a New Query</h2>
+          {(form.booking_id || form.live_session_id) && (
+            <div className="flex items-center gap-2 text-[11px] bg-forest-50 text-forest-900 border border-forest-200 px-2.5 py-1 rounded-lg">
+              <span>
+                Linked to {form.booking_id ? `Booking #${form.booking_id}` : `Live Session #${form.live_session_id}`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setForm((prev) => ({ ...prev, booking_id: '', live_session_id: '' }))}
+                className="underline font-semibold"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -249,9 +268,11 @@ export default function QueriesPage() {
                     {q.category}
                   </span>
                   <h3 className="font-serif font-semibold text-sm text-slate-900 mt-1">{q.reason}</h3>
-                  {q.target_mentor && (
-                    <p className="text-[11px] text-slate-500">Against mentor: {q.target_mentor.name}</p>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] text-slate-500">
+                    {q.target_mentor && <span>Against mentor: {q.target_mentor.name}</span>}
+                    {q.booking_id && <span>· Booking #{q.booking_id}</span>}
+                    {q.live_session_id && <span>· Live Session #{q.live_session_id}</span>}
+                  </div>
                 </div>
                 <span
                   className={`text-[10px] font-semibold uppercase px-2.5 py-0.5 rounded-full border ${statusBadge(

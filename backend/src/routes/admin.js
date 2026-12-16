@@ -1,6 +1,7 @@
 const express = require('express');
 const prisma = require('../db');
 const { authenticate, requireRole } = require('../middleware/auth');
+const { checkScholarshipSource } = require('../utils/scholarshipUpdateAgent');
 
 const router = express.Router();
 
@@ -15,6 +16,7 @@ router.get('/overview', authenticate, requireRole('admin'), async (req, res) => 
       upheldComplaintsCount,
       postsCount,
       realReviewsCount,
+      pendingProposalsCount,
     ] = await Promise.all([
       prisma.user.count({ where: { role: 'student' } }),
       prisma.user.count({ where: { role: 'mentor' } }),
@@ -23,6 +25,7 @@ router.get('/overview', authenticate, requireRole('admin'), async (req, res) => 
       prisma.query.count({ where: { status: 'upheld' } }),
       prisma.post.count(),
       prisma.review.count({ where: { is_demo: false } }),
+      prisma.scholarshipUpdateProposal.count({ where: { status: 'pending' } }),
     ]);
 
     res.json({
@@ -33,6 +36,7 @@ router.get('/overview', authenticate, requireRole('admin'), async (req, res) => 
       upheld_complaints_count: upheldComplaintsCount,
       posts_count: postsCount,
       real_reviews_count: realReviewsCount,
+      pending_scholarship_proposals_count: pendingProposalsCount,
     });
   } catch (error) {
     console.error('Admin overview error:', error);
@@ -230,6 +234,185 @@ router.delete('/reviews/:id', authenticate, requireRole('admin'), async (req, re
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete review.' });
+  }
+});
+
+// ============================================================
+// Scholarship Update Agent (ADMIN-APPROVED ONLY)
+// ============================================================
+
+function formatProposal(p) {
+  let diff = [];
+  try {
+    diff = JSON.parse(p.diff_json || '[]');
+  } catch (e) {
+    diff = [];
+  }
+  return {
+    ...p,
+    diff,
+  };
+}
+
+// GET /api/admin/scholarship-agent/proposals
+router.get('/scholarship-agent/proposals', authenticate, requireRole('admin'), async (req, res) => {
+  try {
+    const [proposals, scholarships] = await Promise.all([
+      prisma.scholarshipUpdateProposal.findMany({
+        include: {
+          scholarship: {
+            select: {
+              id: true,
+              title: true,
+              provider: true,
+              country: true,
+              deadline: true,
+              amount_description: true,
+              min_gpa_required: true,
+              official_url: true,
+              last_checked: true,
+            },
+          },
+        },
+        orderBy: { checked_at: 'desc' },
+        take: 60,
+      }),
+      prisma.scholarship.findMany({
+        select: {
+          id: true,
+          title: true,
+          country: true,
+          official_url: true,
+          deadline: true,
+          last_checked: true,
+        },
+        orderBy: [{ last_checked: { sort: 'asc', nulls: 'first' } }, { id: 'asc' }],
+      }),
+    ]);
+
+    res.json({
+      proposals: proposals.map(formatProposal),
+      scholarships,
+    });
+  } catch (error) {
+    console.error('Fetch scholarship agent proposals error:', error);
+    res.status(500).json({ error: 'Failed to load scholarship update proposals.' });
+  }
+});
+
+// POST /api/admin/scholarship-agent/run
+// Rate-limited, robots.txt-respecting source check. Never edits live scholarship fields directly.
+router.post('/scholarship-agent/run', authenticate, requireRole('admin'), async (req, res) => {
+  try {
+    const { scholarship_id, limit = 4 } = req.body || {};
+    const take = Math.min(Math.max(parseInt(limit, 10) || 4, 1), 10);
+
+    let targets;
+    if (scholarship_id) {
+      const one = await prisma.scholarship.findUnique({ where: { id: parseInt(scholarship_id, 10) } });
+      if (!one) return res.status(404).json({ error: 'Scholarship not found.' });
+      targets = [one];
+    } else {
+      targets = await prisma.scholarship.findMany({
+        orderBy: [{ last_checked: { sort: 'asc', nulls: 'first' } }, { id: 'asc' }],
+        take,
+      });
+    }
+
+    const checked = [];
+    for (const sch of targets) {
+      const proposal = await checkScholarshipSource(prisma, sch);
+      checked.push(formatProposal(proposal));
+    }
+
+    res.json({
+      success: true,
+      checked_count: checked.length,
+      results: checked,
+    });
+  } catch (error) {
+    console.error('Scholarship update agent run error:', error);
+    res.status(500).json({ error: 'Failed to run scholarship source check.' });
+  }
+});
+
+// POST /api/admin/scholarship-agent/proposals/:id/approve
+// Only explicit admin approval writes proposed updates to Scholarship.
+router.post('/scholarship-agent/proposals/:id/approve', authenticate, requireRole('admin'), async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const proposal = await prisma.scholarshipUpdateProposal.findUnique({
+      where: { id },
+      include: { scholarship: true },
+    });
+
+    if (!proposal) return res.status(404).json({ error: 'Proposal not found.' });
+    if (proposal.status !== 'pending') {
+      return res.status(400).json({ error: `Proposal is already ${proposal.status}.` });
+    }
+
+    const updateData = { last_checked: new Date() };
+    if (proposal.proposed_deadline) updateData.deadline = proposal.proposed_deadline;
+    if (proposal.proposed_amount_description) {
+      updateData.amount_description = proposal.proposed_amount_description;
+    }
+    if (proposal.proposed_min_gpa_required !== null && proposal.proposed_min_gpa_required !== undefined) {
+      updateData.min_gpa_required = proposal.proposed_min_gpa_required;
+    }
+    if (proposal.proposed_degree_level) updateData.degree_level = proposal.proposed_degree_level;
+    if (proposal.proposed_field_of_study) updateData.field_of_study = proposal.proposed_field_of_study;
+
+    const [updatedScholarship, updatedProposal] = await prisma.$transaction([
+      prisma.scholarship.update({
+        where: { id: proposal.scholarship_id },
+        data: updateData,
+      }),
+      prisma.scholarshipUpdateProposal.update({
+        where: { id },
+        data: {
+          status: 'approved',
+          reviewed_at: new Date(),
+          reviewed_by_id: req.user.id,
+        },
+        include: { scholarship: true },
+      }),
+    ]);
+
+    res.json({
+      success: true,
+      scholarship: updatedScholarship,
+      proposal: formatProposal(updatedProposal),
+    });
+  } catch (error) {
+    console.error('Approve proposal error:', error);
+    res.status(500).json({ error: 'Failed to approve scholarship proposal.' });
+  }
+});
+
+// POST /api/admin/scholarship-agent/proposals/:id/reject
+router.post('/scholarship-agent/proposals/:id/reject', authenticate, requireRole('admin'), async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const proposal = await prisma.scholarshipUpdateProposal.findUnique({ where: { id } });
+    if (!proposal) return res.status(404).json({ error: 'Proposal not found.' });
+    if (proposal.status !== 'pending') {
+      return res.status(400).json({ error: `Proposal is already ${proposal.status}.` });
+    }
+
+    const updated = await prisma.scholarshipUpdateProposal.update({
+      where: { id },
+      data: {
+        status: 'rejected',
+        reviewed_at: new Date(),
+        reviewed_by_id: req.user.id,
+      },
+      include: { scholarship: true },
+    });
+
+    res.json({ success: true, proposal: formatProposal(updated) });
+  } catch (error) {
+    console.error('Reject proposal error:', error);
+    res.status(500).json({ error: 'Failed to reject scholarship proposal.' });
   }
 });
 

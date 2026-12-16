@@ -21,14 +21,22 @@ router.post('/', authenticate, async (req, res) => {
       return res.status(400).json({ error: 'Reason and detailed description are required.' });
     }
 
-    let resolvedMentorId = target_mentor_id ? parseInt(target_mentor_id) : null;
+    let resolvedMentorId = target_mentor_id ? parseInt(target_mentor_id, 10) : null;
     if (!resolvedMentorId && booking_id) {
       const booking = await prisma.booking.findUnique({
-        where: { id: parseInt(booking_id) },
+        where: { id: parseInt(booking_id, 10) },
         include: { service: { include: { mentor: true } } },
       });
       if (booking) {
         resolvedMentorId = booking.service.mentor.user_id;
+      }
+    }
+    if (!resolvedMentorId && live_session_id) {
+      const session = await prisma.liveSession.findUnique({
+        where: { id: parseInt(live_session_id, 10) },
+      });
+      if (session) {
+        resolvedMentorId = session.mentor_id;
       }
     }
 
@@ -36,8 +44,8 @@ router.post('/', authenticate, async (req, res) => {
       data: {
         reporter_id: req.user.id,
         target_mentor_id: resolvedMentorId,
-        booking_id: booking_id ? parseInt(booking_id) : null,
-        live_session_id: live_session_id ? parseInt(live_session_id) : null,
+        booking_id: booking_id ? parseInt(booking_id, 10) : null,
+        live_session_id: live_session_id ? parseInt(live_session_id, 10) : null,
         category: category || 'Service Quality',
         reason: reason.trim(),
         description: description.trim(),
@@ -51,15 +59,32 @@ router.post('/', authenticate, async (req, res) => {
       },
     });
 
-    if (resolvedMentorId) {
-      await prisma.notification.create({
-        data: {
-          user_id: resolvedMentorId,
-          type: 'query_raised',
-          message: `A student raised a query regarding "${reason.trim()}". You can submit your response in your Mentor Portal.`,
-        },
+    // Notify every involved party: reporter confirmation, target mentor (if any), and admins
+    const notifications = [
+      {
+        user_id: req.user.id,
+        type: 'query_raised',
+        message: `Your query #${query.id} ("${reason.trim()}") has been logged for review.`,
+      },
+    ];
+    if (resolvedMentorId && resolvedMentorId !== req.user.id) {
+      notifications.push({
+        user_id: resolvedMentorId,
+        type: 'query_raised',
+        message: `${req.user.name} raised a query regarding "${reason.trim()}". Submit your response in your Mentor Portal.`,
       });
     }
+    const admins = await prisma.user.findMany({ where: { role: 'admin' }, select: { id: true } });
+    admins.forEach((a) => {
+      if (a.id !== req.user.id) {
+        notifications.push({
+          user_id: a.id,
+          type: 'query_raised',
+          message: `New query #${query.id} (${category || 'General'}) raised by ${req.user.name}: "${reason.trim()}".`,
+        });
+      }
+    });
+    await prisma.notification.createMany({ data: notifications });
 
     res.status(201).json({ success: true, query });
   } catch (error) {
@@ -131,13 +156,22 @@ router.post('/:id/mentor-respond', authenticate, requireRole('mentor'), async (r
       },
     });
 
-    await prisma.notification.create({
-      data: {
+    const replyNotifications = [
+      {
         user_id: existing.reporter_id,
         type: 'query_updated',
         message: `${req.user.name} responded to your query: "${existing.reason}".`,
       },
+    ];
+    const admins = await prisma.user.findMany({ where: { role: 'admin' }, select: { id: true } });
+    admins.forEach((a) => {
+      replyNotifications.push({
+        user_id: a.id,
+        type: 'query_updated',
+        message: `Mentor ${req.user.name} replied on query #${existing.id} ("${existing.reason}").`,
+      });
     });
+    await prisma.notification.createMany({ data: replyNotifications });
 
     res.json({ success: true, query: updated });
   } catch (error) {

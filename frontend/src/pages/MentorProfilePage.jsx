@@ -550,6 +550,9 @@ export default function MentorProfilePage() {
                 </div>
                 <VerifiedFeedbackBadge verified={!!m.feedback_verified} count={m.non_demo_reviews_count || 0} rating={m.non_demo_average_rating || 0} />
               </div>
+              <p className="mb-4 text-[11px] text-m-muted">
+                “Feedback Verified” requires 5+ non-demo completed-session reviews with a 4.3+ average and 0 upheld complaints; it reflects student session feedback and does not prove university enrollment.
+              </p>
 
               {isStudent &&
                 (mentor?.can_leave_review ? (

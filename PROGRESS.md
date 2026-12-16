@@ -44,7 +44,26 @@
 
 ---
 
+### Step 3 — All 5 Core Requirements Built & Verified (Done)
+- **Req 1 — Grounded RAG Chatbot with Real `pgvector` (`<=>`) (`backend/src/utils/ragVector.js`, `backend/src/routes/chat.js`, `frontend/src/pages/AssistantPage.jsx`):**
+  - Enabled PostgreSQL `vector` extension (`pgvector`) and `rag_embeddings` table storing 768-dim embeddings for **both** scholarships and mentors.
+  - Filters eligible scholarships and candidate mentors in SQL first (`country`, `degree_level`, `min_gpa_required`, `intake`), then ranks BOTH scholarships and mentors using real `pgvector` `<=>` cosine distance queries (`1 - (embedding <=> $1::vector)`).
+  - Supports Gemini (`text-embedding-004` + `gemini-2.0-flash`) when `GEMINI_API_KEY` is configured in `backend/.env`, with a deterministic 768-d semantic vector + SQL grounded fallback when unset. Answers strictly from retrieved records, shows match reasons & official links, labels `Demo` mentors, and never promises admission.
+- **Req 2 — Admin-Approved Scholarship Update Agent (`backend/prisma/schema.prisma`, `backend/src/utils/scholarshipUpdateAgent.js`, `backend/src/routes/admin.js`, `frontend/src/pages/AdminDashboardPage.jsx`):**
+  - Added additive `ScholarshipUpdateProposal` model via `prisma db push` (no reset/wipe).
+  - Checks `official_url` respectfully (`robots.txt` validation, `>= 1050ms` per-host rate limiting, `7s` timeout, clear `robots_blocked` / `fetch_error` / `no_changes` reporting), updates ONLY `last_checked`, and builds structured before/after diffs with clickable source links.
+  - Nothing modifies live `Scholarship` records until an Admin clicks **Approve** (`/api/admin/scholarship-agent/proposals/:id/approve` or `reject`).
+- **Req 3 — Mentor Verification Through Feedback (`backend/src/routes/mentors.js`, `frontend/src/pages/MentorProfilePage.jsx`, `AdminDashboardPage.jsx`):**
+  - Enforced completed-session-only, one-review-per-session gating (`403` before completion, `400` on duplicate session review), reviewer name/photo + `Demo` vs `Verified session` labels, `Feedback Verified` (`>= 5` non-demo reviews, `>= 4.3` avg, `0` upheld complaints), and explicit disclaimer that it does not prove university enrollment.
+- **Req 4 — Complete Raise a Query Workflow (`backend/src/routes/queries.js`, `backend/src/routes/admin.js`, `LiveSessionsPage.jsx`, `MyBookingsPage.jsx`, `MentorDashboardPage.jsx`, `QueriesPage.jsx`):**
+  - Reachable from **every** booking (`booking_id=`) AND **every** live session (`live_session_id=`) across both Student (`LiveSessionsPage`, `MyBookingsPage`) and Mentor (`MentorDashboardPage`) portals.
+  - Sends notifications to all involved parties (reporter, target mentor, and admins) on submission, mentor reply, and admin resolution/simulated refund.
+- **Req 5 — Ecosystem Completeness (`backend/src/routes/mentors.js`, `backend/src/routes/bookings.js`, `MentorDashboardPage.jsx`):**
+  - Added Mentor async service creation/deletion (`POST/DELETE /api/mentors/services`) and booking delivery status updates (`PATCH /api/bookings/:id/status`), plus fixed `/live-sessions` initial auth fetch timing.
+- **Verification:** `verify_step3.mjs` passed `9/9` Playwright E2E checks (`pageErrors: []`, `unexpectedApiErrors: []`); `extractCandidates` unit check extracted `['deadline', 'amount_description', 'min_gpa_required']`.
+
+---
+
 ### Remaining Steps
-- **Step 3 (In Progress next):** Upgrade RAG advisor with real `pgvector` `<=>` cosine similarity ranking for both scholarships and mentors; build admin-approved Scholarship Update Agent (`ScholarshipUpdateProposal`, `robots.txt` + rate limiting + diff preview + Admin Approval); enforce/verify completed-session Feedback Verified; make Raise a Query reachable from every live session as well as every booking; verify full ecosystem & fill scholarship platform gaps with Playwright.
-- **Step 4:** Migrate remaining legacy-styled pages (`SignupPage`, `LiveSessionsPage`, `MyBookingsPage`, `ConnectionsPage`, `PostRequestPage`, `MyRequestsPage`, `BrowseRequestsPage`, `MyApplicationsPage`, `MentorDashboardPage`, `CommunityPage`, `AssistantPage`, `MessagesPage`, `NotificationsPage`, `QueriesPage`, `AdminDashboardPage`) and call modals (`JoinCallModal`, `RecordingPlayerModal`, `VideoCallRoom`) to Meridian tokens, remove `.meridian` CSS bridge in `index.css`, and test light/dark, mobile, contrast & keyboard focus.
+- **Step 4 (In Progress next):** Migrate remaining 15 legacy-styled pages & 3 call modals to Meridian tokens, remove `.meridian` CSS bridge in `index.css`, and verify light/dark themes, mobile, contrast & keyboard focus.
 - **Step 5:** Move old seed-patching scripts into `backend/_legacy/`, ask user before touching `dev.db`, update docs (`README.md`, `CLAUDE.md`, `.env.example`), run final build + full Playwright E2E regression.

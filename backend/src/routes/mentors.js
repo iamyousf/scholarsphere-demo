@@ -410,4 +410,53 @@ router.get('/:id/live-sessions/eligibility', authenticate, requireRole('student'
   }
 });
 
+// POST /api/mentors/services (mentor creates an async service package)
+router.post('/services', authenticate, requireRole('mentor'), async (req, res) => {
+  try {
+    if (!req.user.mentor_profile) {
+      return res.status(400).json({ error: 'Mentor profile missing.' });
+    }
+    const { title, description, price, delivery_time_days, category } = req.body || {};
+    if (!title || !description || !price) {
+      return res.status(400).json({ error: 'Title, description, and price are required.' });
+    }
+    const service = await prisma.mentorService.create({
+      data: {
+        mentor_id: req.user.mentor_profile.id,
+        title: title.trim(),
+        description: description.trim(),
+        price: parseFloat(price),
+        delivery_time_days: parseInt(delivery_time_days, 10) || 3,
+        category: category || 'SOP Review',
+      },
+    });
+    res.status(201).json({ success: true, service });
+  } catch (error) {
+    console.error('Create mentor service error:', error);
+    res.status(500).json({ error: 'Failed to create mentor service.' });
+  }
+});
+
+// DELETE /api/mentors/services/:serviceId
+router.delete('/services/:serviceId', authenticate, requireRole('mentor'), async (req, res) => {
+  try {
+    const serviceId = parseInt(req.params.serviceId, 10);
+    const service = await prisma.mentorService.findUnique({
+      where: { id: serviceId },
+      include: { _count: { select: { bookings: true } } },
+    });
+    if (!service || !req.user.mentor_profile || service.mentor_id !== req.user.mentor_profile.id) {
+      return res.status(404).json({ error: 'Service not found or unauthorized.' });
+    }
+    if (service._count.bookings > 0) {
+      return res.status(409).json({ error: 'Cannot delete a service that already has student bookings.' });
+    }
+    await prisma.mentorService.delete({ where: { id: serviceId } });
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Delete mentor service error:', error);
+    res.status(500).json({ error: 'Failed to delete service.' });
+  }
+});
+
 module.exports = router;

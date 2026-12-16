@@ -126,6 +126,7 @@ model Scholarship {
   created_at         DateTime                        @default(now())
   saved_by           SavedScholarship[]
   document_progress  StudentScholarshipDocProgress[]
+  proposals          ScholarshipUpdateProposal[]
 }
 
 model MentorService {
@@ -341,4 +342,24 @@ model DirectMessage {
   content     String
   is_read     Boolean  @default(false)
   created_at  DateTime @default(now())
+}
+
+model ScholarshipUpdateProposal {
+  id                          Int         @id @default(autoincrement())
+  scholarship_id              Int
+  scholarship                 Scholarship @relation(fields: [scholarship_id], references: [id], onDelete: Cascade)
+  source_url                  String
+  status                      String      @default("pending") // "pending" | "approved" | "rejected"
+  fetch_status                String      @default("ok") // "ok" | "robots_blocked" | "fetch_error" | "no_changes"
+  fetch_error                 String?
+  http_status                 Int?
+  proposed_deadline           DateTime?
+  proposed_amount_description String?
+  proposed_min_gpa_required   Float?
+  proposed_degree_level       String?
+  proposed_field_of_study     String?
+  diff_json                   String      // JSON array of { field, label, before, after, snippet }
+  checked_at                  DateTime    @default(now())
+  reviewed_at                 DateTime?
+  reviewed_by_id              Int?
 }

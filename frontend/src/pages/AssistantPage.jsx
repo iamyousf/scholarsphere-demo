@@ -54,6 +54,9 @@ export default function AssistantPage() {
           mentors: res.data.mentors || [],
           missing_fields: res.data.missing_fields || [],
           mode: res.data.mode,
+          pgvector_active: res.data.pgvector_active,
+          gemini_configured: res.data.gemini_configured,
+          embedding_source: res.data.embedding_source,
         },
       ]);
     } catch (err) {
@@ -202,9 +205,15 @@ export default function AssistantPage() {
                   }`}
                 >
                   <p>{m.text}</p>
+                  {m.mode && (
+                    <p className="text-[10px] text-slate-500 mt-1.5 tabular-nums">
+                      Engine: {m.mode === 'gemini_rag' ? 'Gemini RAG + pgvector (<=>)' : 'SQL Eligibility + pgvector (<=>) Fallback'}
+                      {!m.gemini_configured && ' · Add GEMINI_API_KEY in backend/.env to enable Gemini replies'}
+                    </p>
+                  )}
                   {m.missing_fields?.length > 0 && (
                     <p className="text-[11px] text-amber-800 mt-1.5">
-                      Missing profile details for stronger filtering: {m.missing_fields.join(', ')}
+                      Please fill in missing criteria above for tighter matching: {m.missing_fields.join(', ')}
                     </p>
                   )}
                 </div>
@@ -266,6 +275,9 @@ export default function AssistantPage() {
                           {mentor.is_demo && <DemoBadge />}
                         </div>
                         <p className="text-[10px] text-forest-900 truncate">{mentor.scholarship_they_hold}</p>
+                        {mentor.match_reason && (
+                          <p className="text-[10px] text-slate-600 line-clamp-1">{mentor.match_reason}</p>
+                        )}
                         <p className="text-[10px] text-slate-500 flex items-center gap-1 tabular-nums">
                           <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-500" />
                           {Number(mentor.rating).toFixed(1)}
