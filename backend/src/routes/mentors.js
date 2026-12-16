@@ -57,8 +57,8 @@ router.get('/', async (req, res) => {
 
     const mentorProfileWhere = {};
 
-    if (country && country !== 'All') mentorProfileWhere.country = country;
-    if (field_of_study && field_of_study !== 'All') mentorProfileWhere.field_of_study = field_of_study;
+    if (country && country !== 'All') mentorProfileWhere.country = { equals: country, mode: 'insensitive' };
+    if (field_of_study && field_of_study !== 'All') mentorProfileWhere.field_of_study = { contains: field_of_study, mode: 'insensitive' };
     if (category && category !== 'All') {
       mentorProfileWhere.services = { some: { category } };
     }
