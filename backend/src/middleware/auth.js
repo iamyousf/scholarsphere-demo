@@ -1,7 +1,10 @@
 const jwt = require('jsonwebtoken');
 const prisma = require('../db');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'scholarsphere_super_secret_jwt_key_2026';
+const JWT_SECRET = process.env.JWT_SECRET && process.env.JWT_SECRET.trim();
+if (!JWT_SECRET) {
+  throw new Error('FATAL: JWT_SECRET environment variable is required. Refusing to start.');
+}
 
 const authenticate = async (req, res, next) => {
   try {

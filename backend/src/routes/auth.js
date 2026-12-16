@@ -272,7 +272,13 @@ router.post('/signup', async (req, res) => {
     res.status(201).json({ token, user: userPayload });
   } catch (error) {
     console.error('Signup error:', error);
-    res.status(500).json({ error: 'Failed to create account.' });
+    if (isDbConnectionError(error)) {
+      return res.status(503).json({
+        error: 'The server cannot reach the database right now. Please try again in a few seconds.',
+        code: 'DB_UNAVAILABLE',
+      });
+    }
+    res.status(500).json({ error: 'Failed to create account.', code: 'SERVER_ERROR' });
   }
 });
 
@@ -328,7 +334,10 @@ router.get('/me', authenticate, async (req, res) => {
     res.json(userPayload);
   } catch (error) {
     console.error('Auth me error:', error);
-    res.status(500).json({ error: 'Failed to retrieve profile.' });
+    if (isDbConnectionError(error)) {
+      return res.status(503).json({ error: 'Database temporarily unavailable.', code: 'DB_UNAVAILABLE' });
+    }
+    res.status(500).json({ error: 'Failed to retrieve profile.', code: 'SERVER_ERROR' });
   }
 });
 

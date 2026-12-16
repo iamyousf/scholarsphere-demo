@@ -69,19 +69,30 @@ router.get('/', async (req, res) => {
 
     const where = {};
     if (country && country !== 'All') {
-      where.country = country;
+      where.country = { equals: country, mode: 'insensitive' };
     }
     if (field && field !== 'All') {
-      where.OR = [{ field_of_study: { contains: field } }, { field_of_study: 'Any' }];
+      where.OR = [
+        { field_of_study: { contains: field, mode: 'insensitive' } },
+        { field_of_study: { equals: 'Any', mode: 'insensitive' } },
+      ];
     }
     if (degree_level && degree_level !== 'All') {
-      where.degree_level = { in: [degree_level, 'Any'] };
+      where.AND = [
+        ...(where.AND || []),
+        {
+          OR: [
+            { degree_level: { equals: degree_level, mode: 'insensitive' } },
+            { degree_level: { equals: 'Any', mode: 'insensitive' } },
+          ],
+        },
+      ];
     }
     if (funding_type && funding_type !== 'All') {
       where.funding_type = funding_type.toLowerCase();
     }
     if (intake && intake !== 'All') {
-      where.intake = intake;
+      where.intake = { equals: intake, mode: 'insensitive' };
     }
     if (search) {
       where.AND = [

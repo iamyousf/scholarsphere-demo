@@ -341,7 +341,7 @@ export default function MentorProfilePage() {
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> Connected
                 </span>
               )}
-              <Button to="/messages" variant="secondary" size="sm">
+              <Button to={`/messages?partner=${m.id}`} variant="secondary" size="sm">
                 <MessageCircle className="h-3.5 w-3.5" aria-hidden /> Message
               </Button>
               {!xl && (

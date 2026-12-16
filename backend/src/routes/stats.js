@@ -22,8 +22,9 @@ router.get('/overview', async (req, res) => {
       mentors_count: mentorCount,
       scholarships_count: scholarshipCount,
       countries_count: uniqueCountries.size,
-      total_sessions_count: liveSessionsCount + bookingsCount + 140, // realistic marketplace count
-      success_rate_percent: 94
+      live_sessions_count: liveSessionsCount,
+      bookings_count: bookingsCount,
+      total_sessions_count: liveSessionsCount + bookingsCount,
     });
   } catch (error) {
     console.error('Stats overview error:', error);
