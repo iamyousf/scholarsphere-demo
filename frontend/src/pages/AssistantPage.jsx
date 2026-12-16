@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bot, Send, ExternalLink, Sparkles, ShieldCheck, Star } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { getAvatarUrl } from '../utils/avatar';
-import { PageHeader, DemoBadge } from '../components/ui/Primitives';
+import { PageHeader, Panel, DemoBadge } from '../components/ui/Primitives';
+import { Avatar, Button } from '../components/meridian';
 import api from '../services/api';
 
 export default function AssistantPage() {
@@ -26,7 +26,7 @@ export default function AssistantPage() {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      text: 'Provide your academic criteria and ask a question. I filter eligible scholarships directly in PostgreSQL first, never invent external awards, and never guarantee admission.',
+      text: 'Provide your academic criteria and ask a question. I filter eligible scholarships in PostgreSQL first, rank scholarships and alumni mentors via pgvector (<=>), never invent external awards, and never guarantee admission.',
       scholarships: [],
       mentors: [],
       missing_fields: [],
@@ -76,39 +76,45 @@ export default function AssistantPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader
         icon={Bot}
-        title="Grounded Scholarship & Mentor Advisor"
-        subtitle="SQL eligibility filtering + Gemini/pgvector-ready RAG grounded strictly on database records"
+        eyebrow="Grounded RAG advisor"
+        title="Scholarship & mentor advisor"
+        subtitle="SQL eligibility filtering + pgvector (<=>) cosine similarity grounded strictly on verified database records."
       />
 
-      {/* Student Criteria Panel */}
-      <div className="bg-white rounded-xl border border-campus-border shadow-xs p-4 space-y-3">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <span className="text-xs font-semibold text-slate-900">Your Eligibility Parameters</span>
-          <span className="text-[11px] text-slate-500 flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-forest-800" />
-            Grounded to verified database records only
+      <Panel className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="m-label">Your eligibility parameters</span>
+          <span className="inline-flex items-center gap-1 text-[11px] text-m-muted">
+            <ShieldCheck className="h-3.5 w-3.5 text-m-teal" aria-hidden />
+            Grounded to database records only · Never promises admission
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
           <div>
-            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Origin</label>
+            <label htmlFor="adv-origin" className="mb-1 block text-[10px] font-bold uppercase text-m-muted">
+              Origin
+            </label>
             <input
+              id="adv-origin"
               type="text"
               value={criteria.origin_country}
               onChange={(e) => setCriteria({ ...criteria, origin_country: e.target.value })}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-campus-border bg-campus-subtle outline-none focus:border-forest-800"
+              className="m-input h-9 text-xs"
             />
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Destination</label>
+            <label htmlFor="adv-dest" className="mb-1 block text-[10px] font-bold uppercase text-m-muted">
+              Destination
+            </label>
             <select
+              id="adv-dest"
               value={criteria.destination_country}
               onChange={(e) => setCriteria({ ...criteria, destination_country: e.target.value })}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-campus-border bg-campus-subtle outline-none focus:border-forest-800"
+              className="m-input h-9 py-0 text-xs"
             >
               <option value="All">Any Country</option>
               <option value="Germany">Germany</option>
@@ -124,19 +130,21 @@ export default function AssistantPage() {
             </select>
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">GPA & Scale</label>
+            <label className="mb-1 block text-[10px] font-bold uppercase text-m-muted">GPA &amp; Scale</label>
             <div className="flex gap-1">
               <input
+                aria-label="GPA value"
                 type="number"
                 step="0.01"
                 value={criteria.gpa}
                 onChange={(e) => setCriteria({ ...criteria, gpa: e.target.value })}
-                className="w-1/2 px-2 py-1.5 rounded-lg border border-campus-border bg-campus-subtle outline-none tabular-nums"
+                className="m-input h-9 w-1/2 px-2 font-data text-xs"
               />
               <select
+                aria-label="GPA scale"
                 value={criteria.gpa_scale}
                 onChange={(e) => setCriteria({ ...criteria, gpa_scale: e.target.value })}
-                className="w-1/2 px-1.5 py-1.5 rounded-lg border border-campus-border bg-campus-subtle outline-none tabular-nums"
+                className="m-input h-9 w-1/2 px-1.5 py-0 font-data text-xs"
               >
                 <option value="4.0">/ 4.0</option>
                 <option value="5.0">/ 5.0</option>
@@ -146,41 +154,53 @@ export default function AssistantPage() {
             </div>
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">University</label>
+            <label htmlFor="adv-uni" className="mb-1 block text-[10px] font-bold uppercase text-m-muted">
+              University
+            </label>
             <input
+              id="adv-uni"
               type="text"
               value={criteria.university}
               onChange={(e) => setCriteria({ ...criteria, university: e.target.value })}
               placeholder="Current university"
-              className="w-full px-2.5 py-1.5 rounded-lg border border-campus-border bg-campus-subtle outline-none"
+              className="m-input h-9 text-xs"
             />
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Degree</label>
+            <label htmlFor="adv-deg" className="mb-1 block text-[10px] font-bold uppercase text-m-muted">
+              Degree
+            </label>
             <select
+              id="adv-deg"
               value={criteria.degree_level}
               onChange={(e) => setCriteria({ ...criteria, degree_level: e.target.value })}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-campus-border bg-campus-subtle outline-none"
+              className="m-input h-9 py-0 text-xs"
             >
               <option value="graduate">Graduate</option>
               <option value="undergraduate">Undergraduate</option>
             </select>
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Field</label>
+            <label htmlFor="adv-field" className="mb-1 block text-[10px] font-bold uppercase text-m-muted">
+              Field
+            </label>
             <input
+              id="adv-field"
               type="text"
               value={criteria.field_of_study}
               onChange={(e) => setCriteria({ ...criteria, field_of_study: e.target.value })}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-campus-border bg-campus-subtle outline-none"
+              className="m-input h-9 text-xs"
             />
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Intake</label>
+            <label htmlFor="adv-intake" className="mb-1 block text-[10px] font-bold uppercase text-m-muted">
+              Intake
+            </label>
             <select
+              id="adv-intake"
               value={criteria.intake}
               onChange={(e) => setCriteria({ ...criteria, intake: e.target.value })}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-campus-border bg-campus-subtle outline-none"
+              className="m-input h-9 py-0 text-xs"
             >
               <option value="All">All Intakes</option>
               <option value="Fall">Fall</option>
@@ -189,66 +209,72 @@ export default function AssistantPage() {
             </select>
           </div>
         </div>
-      </div>
+      </Panel>
 
-      {/* Chat Thread */}
-      <div className="bg-white rounded-xl border border-campus-border shadow-xs overflow-hidden flex flex-col">
-        <div className="p-4 space-y-4 max-h-[520px] overflow-y-auto bg-campus-canvas/40">
+      <Panel className="flex flex-col overflow-hidden p-0">
+        <div className="max-h-[520px] space-y-4 overflow-y-auto bg-m-raised/30 p-4">
           {messages.map((m, idx) => (
             <div key={idx} className="space-y-2.5">
               <div className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div
                   className={`max-w-[85%] rounded-xl px-4 py-2.5 text-xs leading-relaxed ${
                     m.role === 'user'
-                      ? 'bg-forest-900 text-white'
-                      : 'bg-white border border-campus-border text-slate-800'
+                      ? 'bg-m-teal text-m-on-accent'
+                      : 'border border-m-line bg-m-panel text-m-ink'
                   }`}
                 >
                   <p>{m.text}</p>
                   {m.mode && (
-                    <p className="text-[10px] text-slate-500 mt-1.5 tabular-nums">
-                      Engine: {m.mode === 'gemini_rag' ? 'Gemini RAG + pgvector (<=>)' : 'SQL Eligibility + pgvector (<=>) Fallback'}
-                      {!m.gemini_configured && ' · Add GEMINI_API_KEY in backend/.env to enable Gemini replies'}
+                    <p className="mt-1.5 font-data text-[10px] text-m-muted">
+                      Engine:{' '}
+                      {m.mode === 'gemini_rag'
+                        ? 'Gemini RAG + pgvector (<=>)'
+                        : 'SQL Eligibility + pgvector (<=>) Fallback'}
+                      {!m.gemini_configured &&
+                        ' · Add GEMINI_API_KEY in backend/.env to enable Gemini replies'}
                     </p>
                   )}
                   {m.missing_fields?.length > 0 && (
-                    <p className="text-[11px] text-amber-800 mt-1.5">
-                      Please fill in missing criteria above for tighter matching: {m.missing_fields.join(', ')}
+                    <p className="mt-1.5 text-[11px] text-m-gold">
+                      Please fill in missing criteria above for tighter matching:{' '}
+                      {m.missing_fields.join(', ')}
                     </p>
                   )}
                 </div>
               </div>
 
               {m.scholarships?.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {m.scholarships.map((s) => (
                     <div
                       key={s.id}
-                      className="bg-white rounded-lg border border-campus-border p-3 text-xs space-y-1.5"
+                      className="space-y-1.5 rounded-lg border border-m-line bg-m-panel p-3 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-forest-900 text-[11px] inline-flex items-center gap-1 tabular-nums">
-                          <Sparkles className="w-3 h-3" />
+                        <span className="inline-flex items-center gap-1 font-data text-[11px] font-semibold text-m-teal">
+                          <Sparkles className="h-3 w-3" aria-hidden />
                           {s.match_score}% Match
                         </span>
-                        <span className="text-[10px] text-slate-500">{s.country} · {s.intake}</span>
+                        <span className="text-[10px] text-m-muted">
+                          {s.country} · {s.intake}
+                        </span>
                       </div>
                       <Link
                         to={`/scholarships/${s.id}`}
-                        className="font-serif font-semibold text-slate-900 hover:text-forest-900 hover:underline block"
+                        className="m-focus block font-display text-sm font-medium text-m-ink hover:text-m-teal hover:underline"
                       >
                         {s.title}
                       </Link>
-                      <p className="text-[11px] text-slate-600 line-clamp-2">{s.match_reason}</p>
+                      <p className="line-clamp-2 text-[11px] text-m-body">{s.match_reason}</p>
                       {s.official_url && (
                         <a
                           href={s.official_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-forest-900 hover:underline"
+                          className="m-focus inline-flex items-center gap-1 text-[11px] font-semibold text-m-teal hover:underline"
                         >
                           <span>Official Link</span>
-                          <ExternalLink className="w-3 h-3" />
+                          <ExternalLink className="h-3 w-3" aria-hidden />
                         </a>
                       )}
                     </div>
@@ -257,29 +283,25 @@ export default function AssistantPage() {
               )}
 
               {m.mentors?.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                   {m.mentors.map((mentor) => (
                     <Link
                       key={mentor.id}
                       to={`/mentors/${mentor.id}`}
-                      className="bg-white rounded-lg border border-campus-border hover:border-slate-300 p-3 flex items-center gap-2.5 text-xs transition-colors"
+                      className="m-focus flex items-center gap-2.5 rounded-lg border border-m-line bg-m-panel p-3 text-xs transition-colors hover:border-m-line-strong"
                     >
-                      <img
-                        src={getAvatarUrl(mentor)}
-                        alt={mentor.name}
-                        className="w-9 h-9 rounded-full border border-campus-border object-cover flex-shrink-0"
-                      />
+                      <Avatar src={mentor.avatar_url} name={mentor.name} size={36} />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1">
-                          <span className="font-semibold text-slate-900 truncate">{mentor.name}</span>
+                          <span className="truncate font-semibold text-m-ink">{mentor.name}</span>
                           {mentor.is_demo && <DemoBadge />}
                         </div>
-                        <p className="text-[10px] text-forest-900 truncate">{mentor.scholarship_they_hold}</p>
+                        <p className="truncate text-[10px] text-m-teal">{mentor.scholarship_they_hold}</p>
                         {mentor.match_reason && (
-                          <p className="text-[10px] text-slate-600 line-clamp-1">{mentor.match_reason}</p>
+                          <p className="line-clamp-1 text-[10px] text-m-muted">{mentor.match_reason}</p>
                         )}
-                        <p className="text-[10px] text-slate-500 flex items-center gap-1 tabular-nums">
-                          <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-500" />
+                        <p className="flex items-center gap-1 font-data text-[10px] text-m-muted">
+                          <Star className="h-2.5 w-2.5 fill-m-gold text-m-gold" aria-hidden />
                           {Number(mentor.rating).toFixed(1)}
                         </p>
                       </div>
@@ -291,24 +313,20 @@ export default function AssistantPage() {
           ))}
         </div>
 
-        <form onSubmit={handleAsk} className="p-3 bg-white border-t border-campus-border flex gap-2">
+        <form onSubmit={handleAsk} className="flex gap-2 border-t border-m-line bg-m-panel p-3">
           <input
             type="text"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="Ask about DAAD, Stanford, Harvard, GPA cutoffs, or matching mentors..."
-            className="flex-1 px-3 py-2 text-xs rounded-lg border border-campus-border bg-campus-subtle focus:bg-white focus:border-forest-800 outline-none"
+            className="m-input h-9 flex-1 text-xs"
           />
-          <button
-            type="submit"
-            disabled={loading}
-            className="px-4 py-2 bg-forest-900 hover:bg-forest-950 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
-          >
-            <Send className="w-3.5 h-3.5" />
-            <span>{loading ? 'Searching...' : 'Ask'}</span>
-          </button>
+          <Button type="submit" size="sm" disabled={loading}>
+            <Send className="h-3.5 w-3.5" aria-hidden />
+            <span>{loading ? 'Searching…' : 'Ask'}</span>
+          </Button>
         </form>
-      </div>
+      </Panel>
     </div>
   );
 }

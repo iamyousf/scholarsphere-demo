@@ -147,37 +147,3 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #A8A29E;
 }
-
-/* ------------------------------------------------------------------
-   Legacy bridge (temporary). Maps Warm Campus Commons utility classes to
-   Meridian tokens inside the app shell, so any markup not yet rebuilt still
-   reads correctly in both themes. Remove once grep finds no legacy classes.
-------------------------------------------------------------------- */
-.meridian .bg-white { background-color: rgb(var(--m-panel) / 0.94); }
-.meridian .bg-campus-canvas, .meridian .bg-page, .meridian .bg-campus-subtle, .meridian .bg-campus-muted,
-.meridian .bg-slate-50, .meridian .bg-slate-100, .meridian .bg-gray-50, .meridian .bg-gray-100 { background-color: rgb(var(--m-raised)); }
-.meridian .border-campus-border, .meridian .border-slate-100, .meridian .border-slate-200, .meridian .border-slate-300,
-.meridian .border-gray-200, .meridian .divide-campus-border > * + *, .meridian .divide-slate-100 > * + * { border-color: rgb(var(--m-line)); }
-.meridian .text-slate-900, .meridian .text-slate-800, .meridian .text-gray-900, .meridian .text-black { color: rgb(var(--m-ink)); }
-.meridian .text-slate-700, .meridian .text-slate-600, .meridian .text-gray-700, .meridian .text-gray-600 { color: rgb(var(--m-body)); }
-.meridian .text-slate-500, .meridian .text-slate-400, .meridian .text-gray-500, .meridian .text-gray-400 { color: rgb(var(--m-muted)); }
-.meridian .bg-forest-900, .meridian .bg-forest-800, .meridian .bg-forest-700 { background-color: rgb(var(--m-teal)); color: rgb(var(--m-on-accent)); }
-.meridian .hover\:bg-forest-950:hover, .meridian .hover\:bg-forest-900:hover { background-color: rgb(var(--m-teal)); filter: brightness(1.1); }
-.meridian .text-white.bg-forest-900, .meridian .bg-forest-900 .text-white { color: rgb(var(--m-on-accent)); }
-.meridian [class*='text-forest-'], .meridian .text-emerald-700, .meridian .text-emerald-800, .meridian .text-emerald-900 { color: rgb(var(--m-teal)); }
-.meridian .bg-forest-50, .meridian .bg-forest-100, .meridian .bg-emerald-50 { background-color: rgb(var(--m-teal) / 0.1); }
-.meridian .border-forest-200, .meridian .border-emerald-200, .meridian .border-emerald-300 { border-color: rgb(var(--m-teal) / 0.4); }
-.meridian .bg-amber-50 { background-color: rgb(var(--m-gold) / 0.1); }
-.meridian .border-amber-200, .meridian .border-amber-300 { border-color: rgb(var(--m-gold) / 0.4); }
-.meridian .text-amber-700, .meridian .text-amber-800, .meridian .text-amber-900 { color: rgb(var(--m-gold)); }
-.meridian .bg-red-50 { background-color: rgb(var(--m-coral) / 0.1); }
-.meridian .border-red-200, .meridian .border-red-300 { border-color: rgb(var(--m-coral) / 0.4); }
-.meridian .text-red-600, .meridian .text-red-700, .meridian .text-red-800 { color: rgb(var(--m-coral)); }
-.meridian .hover\:bg-campus-subtle:hover, .meridian .hover\:bg-slate-50:hover, .meridian .hover\:bg-campus-muted:hover { background-color: rgb(var(--m-raised)); }
-.meridian .hover\:text-slate-900:hover { color: rgb(var(--m-ink)); }
-.meridian .font-serif { font-family: Fraunces, Georgia, serif; font-weight: 500; }
-.meridian input:not([class*='m-']), .meridian textarea:not([class*='m-']), .meridian select:not([class*='m-']) {
-  background-color: rgb(var(--m-raised));
-  color: rgb(var(--m-ink));
-  border-color: rgb(var(--m-line));
-}

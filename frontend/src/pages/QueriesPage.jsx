@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ShieldAlert, Send, RefreshCw, ExternalLink, CheckCircle2 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
-import { PageHeader, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
+import { PageHeader, Panel, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
+import { Button } from '../components/meridian';
 import api from '../services/api';
 
 const CATEGORIES = [
@@ -12,6 +13,15 @@ const CATEGORIES = [
   'Verification Concern',
   'Other',
 ];
+
+const STATUS_STYLE = {
+  open: 'border-m-gold/50 bg-m-gold/10 text-m-gold',
+  under_review: 'border-m-line-strong bg-m-raised text-m-ink',
+  mentor_responded: 'border-m-teal/50 bg-m-teal/10 text-m-teal',
+  upheld: 'border-m-coral/50 bg-m-coral/10 text-m-coral',
+  dismissed: 'border-m-line bg-m-raised text-m-muted',
+  resolved: 'border-m-teal/50 bg-m-teal/10 text-m-teal',
+};
 
 export default function QueriesPage() {
   const [searchParams] = useSearchParams();
@@ -83,7 +93,7 @@ export default function QueriesPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 400 * 1024) {
-      toast.info('Large file attached by reference name; for previews under 400KB it embeds directly.');
+      toast.info('Large file attached by reference name; files under 400KB embed directly.');
       setForm((prev) => ({ ...prev, evidence_url: `attached-file://${file.name}` }));
       return;
     }
@@ -97,211 +107,195 @@ export default function QueriesPage() {
     reader.readAsDataURL(file);
   };
 
-  const statusBadge = (status) => {
-    const map = {
-      open: 'bg-amber-50 text-amber-800 border-amber-200',
-      under_review: 'bg-slate-100 text-slate-800 border-slate-300',
-      mentor_responded: 'bg-forest-50 text-forest-900 border-forest-200',
-      upheld: 'bg-red-50 text-red-800 border-red-200',
-      dismissed: 'bg-slate-100 text-slate-600 border-slate-200',
-      resolved: 'bg-forest-50 text-forest-900 border-forest-200',
-    };
-    return map[status] || 'bg-slate-100 text-slate-700 border-slate-200';
-  };
-
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader
         icon={ShieldAlert}
-        title="Raise a Query & Dispute Resolution"
-        subtitle="Report booking issues, request a simulated refund, or track moderator review status"
+        eyebrow="Trust & support"
+        title="Raise a query & dispute resolution"
+        subtitle="Report booking or session issues, request a simulated refund, and track moderator review."
         action={
-          <button
-            type="button"
-            onClick={loadData}
-            className="p-2 rounded-lg border border-campus-border text-slate-600 hover:bg-campus-subtle"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-          </button>
+          <Button type="button" variant="secondary" size="sm" onClick={loadData} aria-label="Refresh queries">
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden />
+          </Button>
         }
       />
 
-      {/* Submit Form */}
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white rounded-xl border border-campus-border shadow-xs p-5 space-y-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-serif text-base font-semibold text-slate-900">Submit a New Query</h2>
-          {(form.booking_id || form.live_session_id) && (
-            <div className="flex items-center gap-2 text-[11px] bg-forest-50 text-forest-900 border border-forest-200 px-2.5 py-1 rounded-lg">
-              <span>
-                Linked to {form.booking_id ? `Booking #${form.booking_id}` : `Live Session #${form.live_session_id}`}
-              </span>
-              <button
-                type="button"
-                onClick={() => setForm((prev) => ({ ...prev, booking_id: '', live_session_id: '' }))}
-                className="underline font-semibold"
+      <Panel>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-base font-medium text-m-ink">Submit a new query</h2>
+            {(form.booking_id || form.live_session_id) && (
+              <div className="flex items-center gap-2 rounded-lg border border-m-teal/40 bg-m-teal/10 px-2.5 py-1 text-[11px] text-m-teal">
+                <span>
+                  Linked to{' '}
+                  {form.booking_id ? `Booking #${form.booking_id}` : `Live Session #${form.live_session_id}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, booking_id: '', live_session_id: '' }))}
+                  className="m-focus font-semibold underline"
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="q-cat" className="mb-1 block text-xs font-semibold text-m-body">
+                Category
+              </label>
+              <select
+                id="q-cat"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                className="m-input h-10 py-0 text-xs"
               >
-                Clear
-              </button>
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
             </div>
-          )}
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Category</label>
-            <select
-              value={form.category}
-              onChange={(e) => setForm({ ...form, category: e.target.value })}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border bg-campus-subtle outline-none focus:border-forest-800"
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            <div>
+              <label htmlFor="q-mentor" className="mb-1 block text-xs font-semibold text-m-body">
+                Related Mentor (optional)
+              </label>
+              <select
+                id="q-mentor"
+                value={form.target_mentor_id}
+                onChange={(e) => setForm({ ...form, target_mentor_id: e.target.value })}
+                className="m-input h-10 py-0 text-xs"
+              >
+                <option value="">General Platform Support</option>
+                {mentors.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name} ({m.scholarship_they_hold})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="q-reason" className="mb-1 block text-xs font-semibold text-m-body">
+                Subject / Reason <span className="text-m-coral">*</span>
+              </label>
+              <input
+                id="q-reason"
+                type="text"
+                required
+                value={form.reason}
+                onChange={(e) => setForm({ ...form, reason: e.target.value })}
+                placeholder="e.g., Delayed SOP delivery or missed session"
+                className="m-input h-10 text-xs"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="q-evidence" className="mb-1 block text-xs font-semibold text-m-body">
+                Evidence Link or File Upload (optional)
+              </label>
+              <div className="space-y-1.5">
+                <input
+                  id="q-evidence"
+                  type="text"
+                  value={form.evidence_url}
+                  onChange={(e) => setForm({ ...form, evidence_url: e.target.value })}
+                  placeholder="https://drive.google.com/... or attach file below"
+                  className="m-input h-10 text-xs"
+                />
+                <input
+                  aria-label="Upload evidence file"
+                  type="file"
+                  accept="image/*,.pdf,.txt,.doc,.docx"
+                  onChange={handleEvidenceFile}
+                  className="block w-full text-[11px] text-m-muted file:mr-2 file:rounded-md file:border file:border-m-line file:bg-m-raised file:px-2.5 file:py-1 file:text-[11px] file:font-semibold file:text-m-ink hover:file:border-m-line-strong"
+                />
+              </div>
+            </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Related Mentor (optional)
+            <label htmlFor="q-desc" className="mb-1 block text-xs font-semibold text-m-body">
+              Detailed Explanation <span className="text-m-coral">*</span>
             </label>
-            <select
-              value={form.target_mentor_id}
-              onChange={(e) => setForm({ ...form, target_mentor_id: e.target.value })}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border bg-campus-subtle outline-none focus:border-forest-800"
-            >
-              <option value="">General Platform Support</option>
-              {mentors.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} ({m.scholarship_they_hold})
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Subject / Reason <span className="text-red-600">*</span>
-            </label>
-            <input
-              type="text"
+            <textarea
+              id="q-desc"
+              rows={3}
               required
-              value={form.reason}
-              onChange={(e) => setForm({ ...form, reason: e.target.value })}
-              placeholder="e.g., Delayed SOP delivery or missed session"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 outline-none"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              placeholder="Describe dates, booking context, and desired resolution..."
+              className="m-input text-xs resize-none"
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Evidence Link or File Upload (optional)
-            </label>
-            <div className="space-y-1.5">
-              <input
-                type="text"
-                value={form.evidence_url}
-                onChange={(e) => setForm({ ...form, evidence_url: e.target.value })}
-                placeholder="https://drive.google.com/... or attach file below"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 outline-none"
-              />
-              <input
-                type="file"
-                accept="image/*,.pdf,.txt,.doc,.docx"
-                onChange={handleEvidenceFile}
-                className="block w-full text-[11px] text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border file:border-campus-border file:text-[11px] file:font-semibold file:bg-campus-subtle file:text-slate-700 hover:file:bg-campus-muted"
-              />
-            </div>
+          <div className="flex justify-end">
+            <Button type="submit" size="sm" disabled={submitting}>
+              <Send className="h-3.5 w-3.5" aria-hidden />
+              <span>{submitting ? 'Submitting…' : 'Submit Query'}</span>
+            </Button>
           </div>
-        </div>
+        </form>
+      </Panel>
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Detailed Explanation <span className="text-red-600">*</span>
-          </label>
-          <textarea
-            rows={3}
-            required
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            placeholder="Describe dates, booking context, and desired resolution..."
-            className="w-full px-3 py-2 text-xs rounded-lg border border-campus-border focus:border-forest-800 outline-none resize-none"
-          />
-        </div>
-
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-forest-900 hover:bg-forest-950 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50"
-          >
-            <Send className="w-3.5 h-3.5" />
-            <span>{submitting ? 'Submitting...' : 'Submit Query'}</span>
-          </button>
-        </div>
-      </form>
-
-      {/* Query Timeline History */}
       {loading ? (
-        <LoadingState message="Loading query history..." />
+        <LoadingState message="Loading query history…" />
       ) : error ? (
         <ErrorState message={error} onRetry={loadData} />
       ) : queries.length === 0 ? (
         <EmptyState
           icon={ShieldAlert}
-          title="No Queries Raised"
-          description="Any booking or mentorship disputes you raise will track here with mentor and admin updates."
+          title="No queries raised"
+          description="Any booking or live session disputes you raise will track here with mentor replies and admin decisions."
         />
       ) : (
         <div className="space-y-3">
           {queries.map((q) => (
-            <div key={q.id} className="bg-white rounded-xl border border-campus-border p-4 sm:p-5 space-y-3 shadow-xs">
-              <div className="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-campus-border">
+            <Panel key={q.id} className="space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-m-line pb-2.5">
                 <div>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-campus-subtle border border-campus-border text-slate-700">
+                  <span className="rounded border border-m-line bg-m-raised px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-m-body">
                     {q.category}
                   </span>
-                  <h3 className="font-serif font-semibold text-sm text-slate-900 mt-1">{q.reason}</h3>
-                  <div className="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] text-slate-500">
+                  <h3 className="mt-1 font-display text-sm font-medium text-m-ink">{q.reason}</h3>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-m-muted">
                     {q.target_mentor && <span>Against mentor: {q.target_mentor.name}</span>}
-                    {q.booking_id && <span>· Booking #{q.booking_id}</span>}
-                    {q.live_session_id && <span>· Live Session #{q.live_session_id}</span>}
+                    {q.booking_id && <span className="font-data">· Booking #{q.booking_id}</span>}
+                    {q.live_session_id && <span className="font-data">· Live Session #{q.live_session_id}</span>}
                   </div>
                 </div>
                 <span
-                  className={`text-[10px] font-semibold uppercase px-2.5 py-0.5 rounded-full border ${statusBadge(
-                    q.status
-                  )}`}
+                  className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
+                    STATUS_STYLE[q.status] || STATUS_STYLE.under_review
+                  }`}
                 >
                   {q.status.replace('_', ' ')}
                 </span>
               </div>
 
-              <p className="text-xs text-slate-700 leading-relaxed">{q.description}</p>
+              <p className="text-xs leading-relaxed text-m-body">{q.description}</p>
 
               {q.evidence_url && (
                 <a
                   href={q.evidence_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-forest-900 hover:underline"
+                  className="m-focus inline-flex items-center gap-1 text-xs font-semibold text-m-teal hover:underline"
                 >
                   <span>View Attached Evidence</span>
-                  <ExternalLink className="w-3 h-3" />
+                  <ExternalLink className="h-3 w-3" aria-hidden />
                 </a>
               )}
 
-              {/* Timeline */}
-              <div className="bg-campus-canvas border border-campus-border rounded-lg p-3 space-y-2 text-xs">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  Dispute Status Timeline
-                </p>
+              <div className="space-y-2 rounded-lg border border-m-line bg-m-raised/50 p-3 text-xs">
+                <p className="m-label">Dispute status timeline</p>
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
                   {[
                     { key: 'submitted', label: '1. Submitted', active: true },
@@ -320,38 +314,38 @@ export default function QueriesPage() {
                   ].map((step) => (
                     <span
                       key={step.key}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border ${
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 ${
                         step.active
-                          ? 'bg-forest-50 text-forest-900 border-forest-200 font-semibold'
-                          : 'bg-white text-slate-400 border-campus-border'
+                          ? 'border-m-teal/50 bg-m-teal/10 font-semibold text-m-teal'
+                          : 'border-m-line bg-m-panel text-m-muted'
                       }`}
                     >
-                      <CheckCircle2 className="w-3 h-3" />
+                      <CheckCircle2 className="h-3 w-3" aria-hidden />
                       <span>{step.label}</span>
                     </span>
                   ))}
                 </div>
-                <div className="text-[11px] text-slate-600">
+                <div className="font-data text-[11px] text-m-muted">
                   Opened {new Date(q.created_at).toLocaleString()}
                   {q.resolved_at ? ` · Closed ${new Date(q.resolved_at).toLocaleString()}` : ''}
                 </div>
                 {q.mentor_response && (
-                  <div className="p-2.5 bg-white border border-campus-border rounded text-xs text-slate-700">
-                    <strong>Mentor Response:</strong> {q.mentor_response}
+                  <div className="rounded border border-m-line bg-m-panel p-2.5 text-xs text-m-body">
+                    <strong className="text-m-ink">Mentor Response:</strong> {q.mentor_response}
                   </div>
                 )}
                 {q.admin_notes && (
-                  <div className="p-2.5 bg-white border border-campus-border rounded text-xs text-slate-700">
-                    <strong>Admin Resolution Note:</strong> {q.admin_notes}
+                  <div className="rounded border border-m-line bg-m-panel p-2.5 text-xs text-m-body">
+                    <strong className="text-m-ink">Admin Resolution Note:</strong> {q.admin_notes}
                   </div>
                 )}
                 {q.refund_issued && (
-                  <div className="p-2 bg-forest-50 border border-forest-200 rounded text-xs font-semibold text-forest-900 tabular-nums">
+                  <div className="rounded border border-m-teal/40 bg-m-teal/10 p-2 font-data text-xs font-semibold text-m-teal">
                     Simulated Refund Issued: ${Number(q.refund_amount || 0).toFixed(2)}
                   </div>
                 )}
               </div>
-            </div>
+            </Panel>
           ))}
         </div>
       )}

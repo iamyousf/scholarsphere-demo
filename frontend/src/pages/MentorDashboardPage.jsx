@@ -3,10 +3,20 @@ import { Link } from 'react-router-dom';
 import { Star, RefreshCw, Video, Users, Layers, Briefcase, ShieldAlert, Send } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { getAvatarUrl } from '../utils/avatar';
 import JoinCallModal from '../components/JoinCallModal';
-import { DemoBadge, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
+import { Panel, DemoBadge, LoadingState, ErrorState, EmptyState, StatTile } from '../components/ui/Primitives';
+import { Avatar, Button } from '../components/meridian';
+import Tabs from '../components/meridian/Tabs';
 import api from '../services/api';
+
+const QUERY_STATUS = {
+  open: 'border-m-gold/50 bg-m-gold/10 text-m-gold',
+  under_review: 'border-m-line-strong bg-m-raised text-m-ink',
+  mentor_responded: 'border-m-teal/50 bg-m-teal/10 text-m-teal',
+  upheld: 'border-m-coral/50 bg-m-coral/10 text-m-coral',
+  dismissed: 'border-m-line bg-m-raised text-m-muted',
+  resolved: 'border-m-teal/50 bg-m-teal/10 text-m-teal',
+};
 
 export default function MentorDashboardPage() {
   const { user, refreshUser } = useAuth();
@@ -78,7 +88,7 @@ export default function MentorDashboardPage() {
       fetchMentorData();
     } catch (e) {
       console.error(`Failed to ${action} connection:`, e);
-      toast.error(e.response?.data?.error || `Failed to update connection.`);
+      toast.error(e.response?.data?.error || 'Failed to update connection.');
     }
   };
 
@@ -156,137 +166,73 @@ export default function MentorDashboardPage() {
   const isDemo = user?.email?.endsWith('@demo.com') || user?.is_demo;
 
   return (
-    <div className="space-y-4">
-      {/* Mentor Header */}
-      <div className="bg-white rounded-xl border border-campus-border shadow-xs p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div className="space-y-5">
+      <Panel className="space-y-4">
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3.5">
-            <img
-              src={getAvatarUrl(user)}
-              alt={user?.name}
-              className="w-14 h-14 rounded-full border border-campus-border bg-campus-subtle object-cover"
-            />
+            <Avatar src={user?.avatar_url} name={user?.name} size={56} ring />
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="font-serif font-semibold text-slate-900 text-lg">{user?.name}</h1>
-                <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-forest-50 text-forest-900 border border-forest-200">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-display text-lg font-medium text-m-ink">{user?.name}</h1>
+                <span className="rounded-full border border-m-teal/40 bg-m-teal/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-m-teal">
                   Mentor Portal
                 </span>
                 {isDemo && <DemoBadge />}
               </div>
-              <p className="text-xs text-forest-900 font-semibold mt-0.5">
+              <p className="mt-0.5 text-xs font-semibold text-m-teal">
                 {mentorProfile?.scholarship_they_hold}
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-m-muted">
                 {mentorProfile?.current_university} · {mentorProfile?.country}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <Link
-              to={`/mentors/${user?.id}`}
-              className="px-3.5 py-2 bg-forest-50 hover:bg-forest-100 text-forest-900 font-semibold text-xs rounded-lg border border-forest-200 transition-colors"
-            >
+            <Button to={`/mentors/${user?.id}`} variant="outline" size="sm">
               Preview Public Profile
-            </Link>
-            <button
-              type="button"
-              onClick={fetchMentorData}
-              className="p-2 rounded-lg border border-campus-border text-slate-600 hover:text-forest-900 hover:bg-campus-subtle transition-colors"
-              title="Refresh data"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-            </button>
+            </Button>
+            <Button type="button" variant="secondary" size="sm" onClick={fetchMentorData} aria-label="Refresh mentor portal">
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden />
+            </Button>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-campus-border text-xs tabular-nums">
-          <div className="bg-campus-subtle border border-campus-border p-3 rounded-lg">
-            <span className="text-[10px] text-slate-500 font-bold uppercase block">Live Sessions</span>
-            <span className="text-lg font-bold text-slate-900 mt-0.5 block">{sessions.length}</span>
-          </div>
-          <div className="bg-campus-subtle border border-campus-border p-3 rounded-lg">
-            <span className="text-[10px] text-slate-500 font-bold uppercase block">Async Bookings</span>
-            <span className="text-lg font-bold text-slate-900 mt-0.5 block">{bookings.length}</span>
-          </div>
-          <div className="bg-campus-subtle border border-campus-border p-3 rounded-lg">
-            <span className="text-[10px] text-slate-500 font-bold uppercase block">Rating</span>
-            <span className="text-lg font-bold text-amber-700 mt-0.5 flex items-center gap-1">
-              <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
-              {Number(mentorProfile?.rating || 5.0).toFixed(1)}
-            </span>
-          </div>
-          <div className="bg-campus-subtle border border-campus-border p-3 rounded-lg">
-            <span className="text-[10px] text-slate-500 font-bold uppercase block">Response Time</span>
-            <span className="text-lg font-bold text-slate-900 mt-0.5 block">
-              {mentorProfile?.response_time_hours || 24}h
-            </span>
-          </div>
+        <div className="grid grid-cols-2 gap-3 border-t border-m-line pt-4 sm:grid-cols-4">
+          <StatTile label="Live Sessions" value={sessions.length} />
+          <StatTile label="Async Bookings" value={bookings.length} />
+          <StatTile
+            label="Rating"
+            tone="text-m-gold"
+            value={
+              <span className="inline-flex items-center gap-1">
+                <Star className="h-4 w-4 fill-m-gold text-m-gold" aria-hidden />
+                {Number(mentorProfile?.rating || 5.0).toFixed(1)}
+              </span>
+            }
+          />
+          <StatTile label="Response Time" value={`${mentorProfile?.response_time_hours || 24}h`} />
         </div>
-      </div>
+      </Panel>
 
-      {/* Tabs */}
-      <div className="bg-white rounded-xl border border-campus-border shadow-xs p-2 flex flex-wrap items-center gap-1.5 text-xs">
-        <button
-          type="button"
-          onClick={() => setActiveTab('sessions')}
-          className={`px-3 py-1.5 rounded-lg font-semibold transition-colors tabular-nums ${
-            activeTab === 'sessions'
-              ? 'bg-forest-900 text-white'
-              : 'text-slate-600 hover:bg-campus-subtle'
-          }`}
-        >
-          Live Sessions ({sessions.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('connections')}
-          className={`px-3 py-1.5 rounded-lg font-semibold transition-colors tabular-nums ${
-            activeTab === 'connections'
-              ? 'bg-forest-900 text-white'
-              : 'text-slate-600 hover:bg-campus-subtle'
-          }`}
-        >
-          Connection Requests ({connections.filter((c) => c.status === 'pending').length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('bookings')}
-          className={`px-3 py-1.5 rounded-lg font-semibold transition-colors tabular-nums ${
-            activeTab === 'bookings'
-              ? 'bg-forest-900 text-white'
-              : 'text-slate-600 hover:bg-campus-subtle'
-          }`}
-        >
-          Service Bookings ({bookings.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('services')}
-          className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
-            activeTab === 'services'
-              ? 'bg-forest-900 text-white'
-              : 'text-slate-600 hover:bg-campus-subtle'
-          }`}
-        >
-          My Services
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('queries')}
-          className={`px-3 py-1.5 rounded-lg font-semibold transition-colors tabular-nums ${
-            activeTab === 'queries'
-              ? 'bg-forest-900 text-white'
-              : 'text-slate-600 hover:bg-campus-subtle'
-          }`}
-        >
-          Queries & Disputes ({queries.length})
-        </button>
-      </div>
+      <Tabs
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { id: 'sessions', label: 'Live Sessions', count: sessions.length },
+          {
+            id: 'connections',
+            label: 'Connection Requests',
+            count: connections.filter((c) => c.status === 'pending').length,
+          },
+          { id: 'bookings', label: 'Service Bookings', count: bookings.length },
+          { id: 'services', label: 'My Services' },
+          { id: 'queries', label: 'Queries & Disputes', count: queries.length },
+        ]}
+      />
 
       {loading ? (
-        <LoadingState message="Loading mentor workspace..." />
+        <LoadingState message="Loading mentor workspace…" />
       ) : error ? (
         <ErrorState message={error} onRetry={fetchMentorData} />
       ) : activeTab === 'sessions' ? (
@@ -294,133 +240,117 @@ export default function MentorDashboardPage() {
           {sessions.length === 0 ? (
             <EmptyState
               icon={Video}
-              title="No Live Call Requests Yet"
+              title="No live call requests yet"
               description="Student requests for 1:1 strategy calls will appear here for approval."
             />
           ) : (
             sessions.map((s) => (
-              <div
-                key={s.id}
-                className="bg-white rounded-xl border border-campus-border p-4 shadow-xs space-y-3"
-              >
+              <Panel key={s.id} className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="font-serif font-semibold text-slate-900 text-sm">{s.title}</h3>
-                    <p className="text-[11px] text-slate-500 tabular-nums">
+                    <h3 className="font-display text-sm font-medium text-m-ink">{s.title}</h3>
+                    <p className="font-data text-[11px] text-m-muted">
                       {new Date(s.scheduled_datetime).toLocaleString()} · {s.duration_minutes} mins
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-forest-50 text-forest-900 border border-forest-200 tabular-nums">
+                    <span className="rounded-full border border-m-teal/40 bg-m-teal/10 px-2 py-0.5 font-data text-[10px] font-semibold text-m-teal">
                       {s.is_free_first_session ? 'First Session Free' : `Paid ($${s.price})`}
                     </span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-campus-subtle text-slate-700 border border-campus-border capitalize">
+                    <span className="rounded-full border border-m-line bg-m-raised px-2 py-0.5 text-[10px] font-semibold capitalize text-m-body">
                       {s.status}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-campus-border">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-m-line pt-2.5">
                   <div className="flex items-center gap-2.5">
-                    <img
-                      src={getAvatarUrl(s.student)}
-                      alt={s.student?.name}
-                      className="w-8 h-8 rounded-full border border-campus-border bg-campus-subtle object-cover"
-                    />
+                    <Avatar src={s.student?.avatar_url} name={s.student?.name} size={32} />
                     <div>
-                      <p className="font-semibold text-xs text-slate-900">{s.student?.name}</p>
-                      <p className="text-[10px] text-slate-500">
-                        {s.student?.university} · GPA: {s.student?.gpa || 'N/A'} · {s.student?.field_of_study}
+                      <p className="text-xs font-semibold text-m-ink">{s.student?.name}</p>
+                      <p className="text-[10px] text-m-muted">
+                        {s.student?.university} · GPA: <span className="font-data">{s.student?.gpa || 'N/A'}</span> ·{' '}
+                        {s.student?.field_of_study}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Link
                       to={`/queries?live_session_id=${s.id}`}
-                      className="px-2.5 py-1.5 rounded-lg border border-campus-border bg-campus-subtle hover:bg-campus-muted text-slate-700 font-semibold text-xs transition-colors"
+                      className="m-focus rounded-lg border border-m-line bg-m-raised px-2.5 py-1.5 text-xs font-semibold text-m-ink transition-colors hover:border-m-line-strong"
                     >
                       Raise a Query
                     </Link>
                     {s.status === 'requested' && (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => handleSessionAction(s.id, 'approve')}
-                          className="px-3 py-1.5 bg-forest-900 hover:bg-forest-950 text-white font-semibold text-xs rounded-lg transition-colors"
-                        >
+                        <Button type="button" size="sm" onClick={() => handleSessionAction(s.id, 'approve')}>
                           Approve
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
+                          variant="danger"
+                          size="sm"
                           onClick={() => handleSessionAction(s.id, 'decline')}
-                          className="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 font-semibold text-xs rounded-lg transition-colors"
                         >
                           Decline
-                        </button>
+                        </Button>
                       </>
                     )}
                     {s.status === 'confirmed' && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCallSession(s)}
-                        className="px-3 py-1.5 bg-forest-900 hover:bg-forest-950 text-white font-semibold text-xs rounded-lg transition-colors"
-                      >
+                      <Button type="button" size="sm" onClick={() => setSelectedCallSession(s)}>
                         Start Call Preview
-                      </button>
+                      </Button>
                     )}
                     {(s.status === 'completed' || s.status === 'confirmed') && (
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         onClick={() => {
                           setEditingNoteId(s.id);
                           setNoteText(s.meeting_note || '');
                         }}
-                        className="px-3 py-1.5 bg-campus-subtle hover:bg-campus-muted text-slate-700 border border-campus-border font-semibold text-xs rounded-lg transition-colors"
                       >
                         {s.meeting_note ? 'Edit Notes' : 'Add Notes'}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
 
                 {editingNoteId === s.id ? (
-                  <div className="bg-campus-subtle border border-campus-border p-3 rounded-lg space-y-2">
-                    <label className="block text-[11px] font-semibold text-slate-800">
-                      Debrief Notes & Action Items for {s.student?.name}
+                  <div className="space-y-2 rounded-lg border border-m-line bg-m-raised/50 p-3">
+                    <label className="block text-[11px] font-semibold text-m-ink">
+                      Debrief Notes &amp; Action Items for {s.student?.name}
                     </label>
                     <textarea
                       rows={3}
                       value={noteText}
                       onChange={(e) => setNoteText(e.target.value)}
                       placeholder="Summarize target programs, SOP pointers, and next steps..."
-                      className="w-full p-2 text-xs border border-campus-border rounded-lg bg-white focus:outline-none focus:border-forest-800"
+                      className="m-input text-xs"
                     />
                     <div className="flex items-center gap-2">
-                      <button
+                      <Button
                         type="button"
+                        size="sm"
                         onClick={() => handleSaveNotes(s.id)}
                         disabled={savingNote}
-                        className="px-3 py-1.5 bg-forest-900 hover:bg-forest-950 text-white font-semibold text-xs rounded-lg transition-colors"
                       >
-                        {savingNote ? 'Saving...' : 'Save Notes'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingNoteId(null)}
-                        className="px-3 py-1.5 text-slate-600 text-xs hover:text-slate-900"
-                      >
+                        {savingNote ? 'Saving…' : 'Save Notes'}
+                      </Button>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setEditingNoteId(null)}>
                         Cancel
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 ) : s.meeting_note ? (
-                  <div className="bg-campus-subtle p-3 rounded-lg text-xs text-slate-700 border border-campus-border">
-                    <span className="font-semibold text-slate-900 text-[11px]">Saved Debrief: </span>
+                  <div className="rounded-lg border border-m-line bg-m-raised/50 p-3 text-xs text-m-body">
+                    <span className="text-[11px] font-semibold text-m-ink">Saved Debrief: </span>
                     <span>{s.meeting_note}</span>
                   </div>
                 ) : null}
-              </div>
+              </Panel>
             ))
           )}
         </div>
@@ -429,30 +359,23 @@ export default function MentorDashboardPage() {
           {connections.length === 0 ? (
             <EmptyState
               icon={Users}
-              title="No Connection Requests Yet"
+              title="No connection requests yet"
               description="Students requesting to connect with you before booking a call will appear here."
             />
           ) : (
             connections.map((c) => (
-              <div
-                key={c.id}
-                className="bg-white rounded-xl border border-campus-border p-4 shadow-xs space-y-3"
-              >
+              <Panel key={c.id} className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
-                    <img
-                      src={getAvatarUrl(c.student)}
-                      alt={c.student?.name}
-                      className="w-10 h-10 rounded-full border border-campus-border bg-campus-subtle object-cover"
-                    />
+                    <Avatar src={c.student?.avatar_url} name={c.student?.name} size={40} />
                     <div>
                       <Link
                         to={`/students/${c.student?.id}`}
-                        className="font-semibold text-slate-900 text-xs hover:text-forest-900 hover:underline"
+                        className="m-focus text-xs font-semibold text-m-ink hover:text-m-teal hover:underline"
                       >
                         {c.student?.name}
                       </Link>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-m-muted">
                         {c.student?.headline || c.student?.university}
                       </p>
                     </div>
@@ -461,18 +384,18 @@ export default function MentorDashboardPage() {
                     {c.status === 'accepted' && (
                       <Link
                         to={`/messages?partner=${c.student?.id}`}
-                        className="text-[11px] font-semibold text-forest-900 hover:underline"
+                        className="m-focus text-[11px] font-semibold text-m-teal hover:underline"
                       >
                         Message
                       </Link>
                     )}
                     <span
-                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border capitalize ${
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold capitalize ${
                         c.status === 'pending'
-                          ? 'bg-amber-50 text-amber-800 border-amber-200'
+                          ? 'border-m-gold/50 bg-m-gold/10 text-m-gold'
                           : c.status === 'accepted'
-                          ? 'bg-forest-50 text-forest-900 border-forest-200'
-                          : 'bg-red-50 text-red-800 border-red-200'
+                          ? 'border-m-teal/50 bg-m-teal/10 text-m-teal'
+                          : 'border-m-coral/50 bg-m-coral/10 text-m-coral'
                       }`}
                     >
                       {c.status}
@@ -480,29 +403,26 @@ export default function MentorDashboardPage() {
                   </div>
                 </div>
                 {c.message && (
-                  <div className="bg-campus-subtle p-2.5 rounded-lg text-xs text-slate-700 border border-campus-border">
-                    "{c.message}"
+                  <div className="rounded-lg border border-m-line bg-m-raised/50 p-2.5 text-xs text-m-body">
+                    “{c.message}”
                   </div>
                 )}
                 {c.status === 'pending' && (
-                  <div className="flex items-center gap-2 pt-2 border-t border-campus-border">
-                    <button
-                      type="button"
-                      onClick={() => handleConnectionAction(c.id, 'accepted')}
-                      className="px-3.5 py-1.5 bg-forest-900 hover:bg-forest-950 text-white font-semibold text-xs rounded-lg transition-colors"
-                    >
+                  <div className="flex items-center gap-2 border-t border-m-line pt-2.5">
+                    <Button type="button" size="sm" onClick={() => handleConnectionAction(c.id, 'accepted')}>
                       Accept
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="secondary"
+                      size="sm"
                       onClick={() => handleConnectionAction(c.id, 'declined')}
-                      className="px-3.5 py-1.5 bg-campus-subtle hover:bg-campus-muted text-slate-700 border border-campus-border font-semibold text-xs rounded-lg transition-colors"
                     >
                       Decline
-                    </button>
+                    </Button>
                   </div>
                 )}
-              </div>
+              </Panel>
             ))
           )}
         </div>
@@ -511,70 +431,57 @@ export default function MentorDashboardPage() {
           {bookings.length === 0 ? (
             <EmptyState
               icon={Briefcase}
-              title="No Service Bookings Yet"
+              title="No service bookings yet"
               description="Student bookings for your SOP reviews and guidance services will appear here."
             />
           ) : (
             bookings.map((b) => (
-              <div
-                key={b.id}
-                className="bg-white rounded-xl border border-campus-border p-4 shadow-xs space-y-2.5"
-              >
+              <Panel key={b.id} className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-forest-50 text-forest-900 border border-forest-200">
+                    <span className="rounded border border-m-teal/40 bg-m-teal/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-m-teal">
                       {b.category}
                     </span>
-                    <h3 className="font-serif font-semibold text-sm text-slate-900 mt-1">
-                      {b.service_title}
-                    </h3>
+                    <h3 className="mt-1 font-display text-sm font-medium text-m-ink">{b.service_title}</h3>
                   </div>
-                  <span className="text-xs font-semibold text-forest-900 bg-forest-50 border border-forest-200 px-2.5 py-0.5 rounded tabular-nums">
+                  <span className="rounded border border-m-teal/40 bg-m-teal/10 px-2.5 py-0.5 font-data text-xs font-semibold text-m-teal">
                     Paid: ${parseFloat(b.amount_paid).toFixed(2)}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2.5 pt-2 border-t border-campus-border text-xs">
-                  <img
-                    src={getAvatarUrl(b.student)}
-                    alt={b.student?.name}
-                    className="w-7 h-7 rounded-full border border-campus-border bg-campus-subtle object-cover"
-                  />
+                <div className="flex items-center gap-2.5 border-t border-m-line pt-2 text-xs">
+                  <Avatar src={b.student?.avatar_url} name={b.student?.name} size={28} />
                   <div>
-                    <span className="font-semibold text-slate-900">{b.student?.name}</span>
-                    <span className="text-slate-500 ml-1.5">({b.student?.university})</span>
+                    <span className="font-semibold text-m-ink">{b.student?.name}</span>
+                    <span className="ml-1.5 text-m-muted">({b.student?.university})</span>
                   </div>
                 </div>
 
                 {b.notes && (
-                  <div className="bg-campus-subtle border border-campus-border p-2.5 rounded text-xs text-slate-700">
-                    <strong>Student Notes:</strong> {b.notes}
+                  <div className="rounded border border-m-line bg-m-raised/50 p-2.5 text-xs text-m-body">
+                    <strong className="text-m-ink">Student Notes:</strong> {b.notes}
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-campus-border text-xs">
-                  <span className="text-[11px] text-slate-500 capitalize">
-                    Status: <strong>{String(b.status || 'confirmed').replace('_', ' ')}</strong>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-m-line pt-2.5 text-xs">
+                  <span className="text-[11px] capitalize text-m-muted">
+                    Status: <strong className="text-m-ink">{String(b.status || 'confirmed').replace('_', ' ')}</strong>
                   </span>
                   <div className="flex items-center gap-2">
                     <Link
                       to={`/queries?booking_id=${b.id}`}
-                      className="px-2.5 py-1 rounded-lg border border-campus-border bg-campus-subtle hover:bg-campus-muted text-slate-700 font-semibold transition-colors"
+                      className="m-focus rounded-lg border border-m-line bg-m-raised px-2.5 py-1 font-semibold text-m-ink transition-colors hover:border-m-line-strong"
                     >
                       Raise a Query
                     </Link>
                     {b.status !== 'completed' && (
-                      <button
-                        type="button"
-                        onClick={() => handleBookingStatus(b.id, 'completed')}
-                        className="px-3 py-1 bg-forest-900 hover:bg-forest-950 text-white font-semibold rounded-lg transition-colors"
-                      >
+                      <Button type="button" size="sm" onClick={() => handleBookingStatus(b.id, 'completed')}>
                         Mark Delivered
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
-              </div>
+              </Panel>
             ))
           )}
         </div>
@@ -582,92 +489,91 @@ export default function MentorDashboardPage() {
         <div className="space-y-3">
           {queries.length === 0 ? (
             <EmptyState
-              icon={Layers}
-              title="No Student Queries Targeting You"
+              icon={ShieldAlert}
+              title="No student queries targeting you"
               description="Any booking disputes or clarification queries raised by students will appear here for your response."
             />
           ) : (
             queries.map((q) => (
-              <div
-                key={q.id}
-                className="bg-white rounded-xl border border-campus-border p-4 sm:p-5 shadow-xs space-y-3"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2 pb-2 border-b border-campus-border">
+              <Panel key={q.id} className="space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-m-line pb-2.5">
                   <div>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-campus-subtle border border-campus-border text-slate-700">
+                    <span className="rounded border border-m-line bg-m-raised px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-m-body">
                       {q.category}
                     </span>
-                    <h3 className="font-serif font-semibold text-sm text-slate-900 mt-1">{q.reason}</h3>
-                    <p className="text-[11px] text-slate-500">
+                    <h3 className="mt-1 font-display text-sm font-medium text-m-ink">{q.reason}</h3>
+                    <p className="text-[11px] text-m-muted">
                       From{' '}
                       <Link
                         to={`/students/${q.reporter?.id}`}
-                        className="font-semibold text-forest-900 hover:underline"
+                        className="m-focus font-semibold text-m-teal hover:underline"
                       >
                         {q.reporter?.name}
                       </Link>
                     </p>
                   </div>
-                  <span className="text-[10px] font-semibold uppercase px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-800 border-amber-200">
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
+                      QUERY_STATUS[q.status] || QUERY_STATUS.under_review
+                    }`}
+                  >
                     {q.status.replace('_', ' ')}
                   </span>
                 </div>
 
-                <p className="text-xs text-slate-700 leading-relaxed">{q.description}</p>
+                <p className="text-xs leading-relaxed text-m-body">{q.description}</p>
 
                 {q.mentor_response ? (
-                  <div className="bg-forest-50 border border-forest-200 rounded-lg p-3 text-xs text-forest-950">
+                  <div className="rounded-lg border border-m-teal/40 bg-m-teal/10 p-3 text-xs text-m-teal">
                     <strong>Your Response:</strong> {q.mentor_response}
                   </div>
                 ) : (
-                  <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-campus-border">
+                  <div className="flex flex-col gap-2 border-t border-m-line pt-2.5 sm:flex-row">
                     <input
                       type="text"
                       value={replyDrafts[q.id] || ''}
                       onChange={(e) => setReplyDrafts({ ...replyDrafts, [q.id]: e.target.value })}
                       placeholder="Write your official response for the student and moderator..."
-                      className="flex-1 px-3 py-2 text-xs bg-campus-subtle border border-campus-border rounded-lg focus:bg-white focus:border-forest-800 outline-none"
+                      className="m-input h-9 flex-1 text-xs"
                     />
-                    <button
-                      type="button"
-                      onClick={() => handleRespondQuery(q.id)}
-                      className="px-4 py-2 bg-forest-900 hover:bg-forest-950 text-white text-xs font-semibold rounded-lg transition-colors"
-                    >
-                      Submit Reply
-                    </button>
+                    <Button type="button" size="sm" onClick={() => handleRespondQuery(q.id)}>
+                      <Send className="h-3.5 w-3.5" aria-hidden />
+                      <span>Submit Reply</span>
+                    </Button>
                   </div>
                 )}
-              </div>
+              </Panel>
             ))
           )}
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-campus-border p-5 shadow-xs space-y-4">
+        <Panel className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-forest-800" />
-              <h3 className="font-serif font-semibold text-sm text-slate-900">
-                Active Mentorship Services
-              </h3>
+              <Layers className="h-4 w-4 text-m-teal" aria-hidden />
+              <h3 className="font-display text-sm font-medium text-m-ink">Active mentorship services</h3>
             </div>
-            <span className="text-xs text-slate-500">Fixed-rate packages</span>
+            <span className="text-xs text-m-muted">Fixed-rate packages</span>
           </div>
 
-          <form onSubmit={handleAddService} className="p-4 rounded-xl border border-campus-border bg-campus-canvas space-y-3 text-xs">
-            <p className="font-semibold text-slate-900">Add a New Service Package</p>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <form
+            onSubmit={handleAddService}
+            className="space-y-3 rounded-xl border border-m-line bg-m-raised/50 p-4 text-xs"
+          >
+            <p className="font-semibold text-m-ink">Add a New Service Package</p>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
               <input
                 type="text"
                 required
                 value={newService.title}
                 onChange={(e) => setNewService({ ...newService, title: e.target.value })}
                 placeholder="e.g., Full DAAD SOP Critique"
-                className="sm:col-span-2 px-3 py-2 rounded-lg border border-campus-border bg-white outline-none focus:border-forest-800"
+                className="m-input h-9 text-xs sm:col-span-2"
               />
               <select
                 value={newService.category}
                 onChange={(e) => setNewService({ ...newService, category: e.target.value })}
-                className="px-2.5 py-2 rounded-lg border border-campus-border bg-white outline-none"
+                className="m-input h-9 py-0 text-xs"
               >
                 <option value="SOP Review">SOP Review</option>
                 <option value="Mock Interview">Mock Interview</option>
@@ -682,7 +588,7 @@ export default function MentorDashboardPage() {
                   value={newService.price}
                   onChange={(e) => setNewService({ ...newService, price: e.target.value })}
                   placeholder="$ Price"
-                  className="w-1/2 px-2 py-2 rounded-lg border border-campus-border bg-white outline-none tabular-nums"
+                  className="m-input h-9 w-1/2 px-2 font-data text-xs"
                 />
                 <input
                   type="number"
@@ -691,7 +597,7 @@ export default function MentorDashboardPage() {
                   value={newService.delivery_time_days}
                   onChange={(e) => setNewService({ ...newService, delivery_time_days: e.target.value })}
                   placeholder="Days"
-                  className="w-1/2 px-2 py-2 rounded-lg border border-campus-border bg-white outline-none tabular-nums"
+                  className="m-input h-9 w-1/2 px-2 font-data text-xs"
                 />
               </div>
             </div>
@@ -701,49 +607,43 @@ export default function MentorDashboardPage() {
               value={newService.description}
               onChange={(e) => setNewService({ ...newService, description: e.target.value })}
               placeholder="Describe deliverables and turnaround..."
-              className="w-full px-3 py-2 rounded-lg border border-campus-border bg-white outline-none resize-none"
+              className="m-input text-xs resize-none"
             />
             <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={addingService}
-                className="px-4 py-1.5 bg-forest-900 hover:bg-forest-950 text-white font-semibold rounded-lg disabled:opacity-50"
-              >
-                {addingService ? 'Adding...' : 'Add Service'}
-              </button>
+              <Button type="submit" size="sm" disabled={addingService}>
+                {addingService ? 'Adding…' : 'Add Service'}
+              </Button>
             </div>
           </form>
 
           <div className="space-y-3">
             {(mentorProfile?.services || []).length === 0 ? (
-              <p className="text-xs text-slate-500">
-                Your services are visible on your public mentor profile.
-              </p>
+              <p className="text-xs text-m-muted">Your services are visible on your public mentor profile.</p>
             ) : (
               mentorProfile.services.map((srv, idx) => (
                 <div
                   key={srv.id || idx}
-                  className="p-4 rounded-xl border border-campus-border bg-campus-canvas flex items-center justify-between gap-3"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-m-line bg-m-raised/40 p-4"
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-forest-50 text-forest-900 border border-forest-200">
+                      <span className="rounded border border-m-teal/40 bg-m-teal/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-m-teal">
                         {srv.category}
                       </span>
-                      <span className="text-[11px] text-slate-500 tabular-nums">
+                      <span className="font-data text-[11px] text-m-muted">
                         {srv.delivery_time_days} days delivery
                       </span>
                     </div>
-                    <h4 className="font-semibold text-xs text-slate-900 mt-1">{srv.title}</h4>
-                    <p className="text-[11px] text-slate-600 mt-0.5">{srv.description}</p>
+                    <h4 className="mt-1 text-xs font-semibold text-m-ink">{srv.title}</h4>
+                    <p className="mt-0.5 text-[11px] text-m-body">{srv.description}</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-base font-bold text-slate-900 tabular-nums">${srv.price}</span>
+                    <span className="font-data text-base font-bold text-m-ink">${srv.price}</span>
                     {srv.id && (
                       <button
                         type="button"
                         onClick={() => handleDeleteService(srv.id)}
-                        className="text-[11px] text-red-700 hover:underline font-semibold"
+                        className="m-focus text-[11px] font-semibold text-m-coral hover:underline"
                       >
                         Remove
                       </button>
@@ -753,7 +653,7 @@ export default function MentorDashboardPage() {
               ))
             )}
           </div>
-        </div>
+        </Panel>
       )}
 
       <JoinCallModal

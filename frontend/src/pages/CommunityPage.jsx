@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { MessageSquarePlus, Heart, MessageCircle, Send, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { getAvatarUrl } from '../utils/avatar';
-import { PageHeader, DemoBadge, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
+import { PageHeader, Panel, DemoBadge, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
+import { Avatar, Button } from '../components/meridian';
 import api from '../services/api';
 
 const TAGS = ['All', 'Advice', 'Success Story', 'Deadline Alert', 'Visa Tip'];
@@ -101,78 +101,65 @@ export default function CommunityPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader
         icon={MessageSquarePlus}
-        title="Community & Success Stories"
-        subtitle="Scholar insights, deadline alerts, and application advice from students and alumni mentors"
+        eyebrow="Peer network"
+        title="Community & success stories"
+        subtitle="Scholar insights, deadline alerts, and application advice from students and alumni mentors."
         action={
-          <button
-            type="button"
-            onClick={fetchPosts}
-            className="p-2 rounded-lg border border-campus-border text-slate-600 hover:bg-campus-subtle"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-          </button>
+          <Button type="button" variant="secondary" size="sm" onClick={fetchPosts} aria-label="Refresh feed">
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden />
+          </Button>
         }
       />
 
-      {/* Composer */}
       {user && (
-        <form
-          onSubmit={handleCreatePost}
-          className="bg-white rounded-xl border border-campus-border shadow-xs p-4 space-y-3"
-        >
-          <div className="flex items-start gap-3">
-            <img
-              src={getAvatarUrl(user)}
-              alt={user.name}
-              className="w-9 h-9 rounded-full border border-campus-border object-cover bg-campus-subtle"
-            />
-            <textarea
-              rows={3}
-              required
-              value={newContent}
-              onChange={(e) => setNewContent(e.target.value)}
-              placeholder="Share a scholarship update, application lesson, or question..."
-              className="flex-1 px-3 py-2 text-xs rounded-lg border border-campus-border bg-campus-canvas focus:bg-white focus:border-forest-800 outline-none resize-none"
-            />
-          </div>
-          <div className="flex items-center justify-between gap-2 pt-1">
-            <select
-              value={newTag}
-              onChange={(e) => setNewTag(e.target.value)}
-              className="px-2.5 py-1.5 text-xs rounded-lg border border-campus-border bg-campus-subtle font-medium text-slate-700 outline-none"
-            >
-              {TAGS.filter((t) => t !== 'All').map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              disabled={posting}
-              className="px-4 py-1.5 bg-forest-900 hover:bg-forest-950 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>{posting ? 'Publishing...' : 'Publish Post'}</span>
-            </button>
-          </div>
-        </form>
+        <Panel>
+          <form onSubmit={handleCreatePost} className="space-y-3">
+            <div className="flex items-start gap-3">
+              <Avatar src={user.avatar_url} name={user.name} size={36} />
+              <textarea
+                rows={3}
+                required
+                value={newContent}
+                onChange={(e) => setNewContent(e.target.value)}
+                placeholder="Share a scholarship update, application lesson, or question..."
+                className="m-input flex-1 text-xs resize-none"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <select
+                aria-label="Post tag"
+                value={newTag}
+                onChange={(e) => setNewTag(e.target.value)}
+                className="m-input h-9 w-auto py-0 text-xs font-medium"
+              >
+                {TAGS.filter((t) => t !== 'All').map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+              <Button type="submit" size="sm" disabled={posting}>
+                <Send className="h-3.5 w-3.5" aria-hidden />
+                <span>{posting ? 'Publishing…' : 'Publish Post'}</span>
+              </Button>
+            </div>
+          </form>
+        </Panel>
       )}
 
-      {/* Tag Filters */}
-      <div className="flex items-center gap-1.5 flex-wrap">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter community posts by tag">
         {TAGS.map((t) => (
           <button
             key={t}
             type="button"
             onClick={() => setActiveTag(t)}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+            className={`m-focus rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
               activeTag === t
-                ? 'bg-forest-900 text-white border-forest-900'
-                : 'bg-white text-slate-700 border-campus-border hover:bg-campus-subtle'
+                ? 'border-m-teal bg-m-teal text-m-on-accent'
+                : 'border-m-line bg-m-panel text-m-body hover:border-m-line-strong hover:text-m-ink'
             }`}
           >
             {t}
@@ -181,7 +168,7 @@ export default function CommunityPage() {
       </div>
 
       {loading ? (
-        <LoadingState message="Loading community feed..." />
+        <LoadingState message="Loading community feed…" />
       ) : error ? (
         <ErrorState message={error} onRetry={fetchPosts} />
       ) : posts.length === 0 ? (
@@ -198,80 +185,69 @@ export default function CommunityPage() {
                 ? `/mentors/${post.author.id}`
                 : `/students/${post.author.id}`;
             return (
-              <article
-                key={post.id}
-                className="bg-white rounded-xl border border-campus-border shadow-xs p-4 sm:p-5 space-y-3"
-              >
+              <Panel key={post.id} as="article" className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
-                    <img
-                      src={getAvatarUrl(post.author)}
-                      alt={post.author.name}
-                      className="w-10 h-10 rounded-full border border-campus-border object-cover bg-campus-subtle"
-                    />
+                    <Avatar src={post.author.avatar_url} name={post.author.name} size={40} />
                     <div>
-                      <div className="flex items-center gap-1.5 flex-wrap">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <Link
                           to={authorUrl}
-                          className="font-serif font-semibold text-sm text-slate-900 hover:text-forest-900 hover:underline"
+                          className="m-focus font-display text-sm font-medium text-m-ink hover:text-m-teal hover:underline"
                         >
                           {post.author.name}
                         </Link>
                         {post.is_demo && <DemoBadge />}
-                        <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-campus-subtle border border-campus-border text-slate-600">
+                        <span className="rounded border border-m-line bg-m-raised px-1.5 py-0.5 text-[10px] font-semibold uppercase text-m-muted">
                           {post.author.role}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 line-clamp-1">{post.author.headline}</p>
+                      <p className="line-clamp-1 text-[11px] text-m-muted">{post.author.headline}</p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-forest-50 text-forest-900 border border-forest-200 flex-shrink-0">
+                  <span className="shrink-0 rounded-full border border-m-teal/40 bg-m-teal/10 px-2.5 py-0.5 text-[10px] font-semibold text-m-teal">
                     {post.tag}
                   </span>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line">
-                  {post.content}
-                </p>
+                <p className="whitespace-pre-line text-sm leading-relaxed text-m-body">{post.content}</p>
 
-                <div className="pt-2 border-t border-campus-border flex items-center justify-between text-xs text-slate-500">
+                <div className="flex items-center justify-between border-t border-m-line pt-2.5 text-xs text-m-muted">
                   <div className="flex items-center gap-4">
                     <button
                       type="button"
                       onClick={() => handleToggleLike(post.id)}
-                      className={`inline-flex items-center gap-1.5 font-semibold transition-colors tabular-nums ${
-                        post.liked_by_me ? 'text-forest-900' : 'text-slate-600 hover:text-slate-900'
+                      className={`m-focus inline-flex items-center gap-1.5 font-data font-semibold transition-colors ${
+                        post.liked_by_me ? 'text-m-teal' : 'text-m-body hover:text-m-ink'
                       }`}
                     >
-                      <Heart className={`w-3.5 h-3.5 ${post.liked_by_me ? 'fill-forest-800 text-forest-800' : ''}`} />
+                      <Heart className={`h-3.5 w-3.5 ${post.liked_by_me ? 'fill-current' : ''}`} aria-hidden />
                       <span>{post.likes_count}</span>
                     </button>
-                    <span className="inline-flex items-center gap-1.5 tabular-nums">
-                      <MessageCircle className="w-3.5 h-3.5" />
+                    <span className="inline-flex items-center gap-1.5 font-data">
+                      <MessageCircle className="h-3.5 w-3.5" aria-hidden />
                       <span>{(post.comments || []).length}</span>
                     </span>
                   </div>
-                  <span className="text-[11px]">
+                  <span className="font-data text-[11px]">
                     {new Date(post.created_at).toLocaleDateString()}
                   </span>
                 </div>
 
-                {/* Comments */}
                 {((post.comments || []).length > 0 || user) && (
-                  <div className="pt-2 border-t border-campus-border space-y-2">
+                  <div className="space-y-2 border-t border-m-line pt-2.5">
                     {(post.comments || []).map((c) => (
-                      <div key={c.id} className="flex items-start gap-2 bg-campus-canvas p-2.5 rounded-lg border border-campus-border text-xs">
-                        <img
-                          src={getAvatarUrl(c.author)}
-                          alt={c.author.name}
-                          className="w-6 h-6 rounded-full border border-campus-border object-cover flex-shrink-0"
-                        />
-                        <div className="flex-1 min-w-0">
+                      <div
+                        key={c.id}
+                        className="flex items-start gap-2 rounded-lg border border-m-line bg-m-raised/50 p-2.5 text-xs"
+                      >
+                        <Avatar src={c.author.avatar_url} name={c.author.name} size={24} />
+                        <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-slate-900 text-[11px]">{c.author.name}</span>
+                            <span className="text-[11px] font-semibold text-m-ink">{c.author.name}</span>
                             {c.is_demo && <DemoBadge />}
                           </div>
-                          <p className="text-slate-700 mt-0.5">{c.content}</p>
+                          <p className="mt-0.5 text-m-body">{c.content}</p>
                         </div>
                       </div>
                     ))}
@@ -284,19 +260,16 @@ export default function CommunityPage() {
                             setCommentText((prev) => ({ ...prev, [post.id]: e.target.value }))
                           }
                           placeholder="Write a comment..."
-                          className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-campus-border bg-campus-subtle focus:bg-white focus:border-forest-800 outline-none"
+                          className="m-input h-9 flex-1 text-xs"
                         />
-                        <button
-                          type="submit"
-                          className="px-3 py-1.5 bg-forest-900 hover:bg-forest-950 text-white text-xs font-semibold rounded-lg transition-colors"
-                        >
+                        <Button type="submit" size="sm">
                           Reply
-                        </button>
+                        </Button>
                       </form>
                     )}
                   </div>
                 )}
-              </article>
+              </Panel>
             );
           })}
         </div>

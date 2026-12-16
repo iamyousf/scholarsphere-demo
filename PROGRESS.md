@@ -64,6 +64,12 @@
 
 ---
 
+### Step 4 — Full Meridian Design Completion & Legacy Bridge Removal (Done)
+- Migrated all remaining 15 pages (`SignupPage`, `ConnectionsPage`, `LiveSessionsPage`, `MyBookingsPage`, `PostRequestPage`, `MyRequestsPage`, `BrowseRequestsPage`, `MyApplicationsPage`, `MentorDashboardPage`, `CommunityPage`, `AssistantPage`, `MessagesPage`, `NotificationsPage`, `QueriesPage`, `AdminDashboardPage`) and 3 call modals (`JoinCallModal`, `RecordingPlayerModal`, `VideoCallRoom`) to Meridian `m-*` tokens and primitives (`Panel`, `PageHeader`, `Button`, `Tabs`, `Modal`, `Avatar`, `StatTile`, `m-input`, `m-focus`).
+- Confirmed zero legacy Warm Campus styling classes remain across `frontend/src/`.
+- Removed the temporary `.meridian` CSS bridge from `frontend/src/index.css`.
+
+---
+
 ### Remaining Steps
-- **Step 4 (In Progress next):** Migrate remaining 15 legacy-styled pages & 3 call modals to Meridian tokens, remove `.meridian` CSS bridge in `index.css`, and verify light/dark themes, mobile, contrast & keyboard focus.
-- **Step 5:** Move old seed-patching scripts into `backend/_legacy/`, ask user before touching `dev.db`, update docs (`README.md`, `CLAUDE.md`, `.env.example`), run final build + full Playwright E2E regression.
+- **Step 5 (In Progress next):** Move old seed-patching scripts into `backend/_legacy/`, ask user before touching `dev.db`, update docs (`README.md`, `CLAUDE.md`, `PROGRESS.md`, `.env.example`), run final production build + full Playwright E2E regression.
