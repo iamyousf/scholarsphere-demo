@@ -2,11 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, ChevronDown, ChevronUp, Check, CheckCircle, Briefcase } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
-import { getAvatarUrl } from '../utils/avatar';
-import { PageHeader, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
+import { PageHeader, Panel, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
+import { Avatar, Button } from '../components/meridian';
 import api from '../services/api';
 
-const MyRequestsPage = () => {
+const STATUS_STYLE = {
+  open: 'border-m-teal/50 bg-m-teal/10 text-m-teal',
+  in_progress: 'border-m-gold/50 bg-m-gold/10 text-m-gold',
+  completed: 'border-m-line-strong bg-m-raised text-m-body',
+};
+
+export default function MyRequestsPage() {
   const toast = useToast();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -55,84 +61,66 @@ const MyRequestsPage = () => {
     }
   };
 
-  const getStatusColor = (status) => {
-    if (status === 'completed') return 'bg-slate-100 text-slate-800 border-slate-200';
-    if (status === 'in_progress') return 'bg-amber-50 text-amber-800 border-amber-200';
-    return 'bg-forest-50 text-forest-900 border-forest-200';
-  };
-
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader
         icon={Briefcase}
-        title="My Service Requests"
-        subtitle="Review incoming mentor proposals and track custom service progress"
+        eyebrow="Reverse marketplace"
+        title="My service requests"
+        subtitle="Review incoming mentor proposals and track custom service progress."
         action={
-          <Link
-            to="/post-request"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-forest-900 hover:bg-forest-950 transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5" />
+          <Button to="/post-request" size="sm">
+            <Plus className="h-3.5 w-3.5" aria-hidden />
             <span>Post Request</span>
-          </Link>
+          </Button>
         }
       />
 
       {loading ? (
-        <LoadingState message="Loading your requests..." />
+        <LoadingState message="Loading your requests…" />
       ) : error ? (
         <ErrorState message={error} onRetry={fetchRequests} />
       ) : requests.length === 0 ? (
         <EmptyState
           icon={Briefcase}
-          title="No Service Requests Posted"
+          title="No service requests posted"
           description="Need tailored help with an application or visa review? Post a request to invite proposals from mentors."
-          action={
-            <Link
-              to="/post-request"
-              className="inline-block px-4 py-2 bg-forest-900 text-white text-xs font-semibold rounded-lg hover:bg-forest-950 transition-colors"
-            >
-              Post Your First Request
-            </Link>
-          }
+          action={<Button to="/post-request" size="sm">Post Your First Request</Button>}
         />
       ) : (
         <div className="space-y-3">
           {requests.map((req) => (
-            <div
-              key={req.id}
-              className="bg-white rounded-xl shadow-xs border border-campus-border overflow-hidden"
-            >
+            <Panel key={req.id} className="overflow-hidden p-0">
               <div
-                className="p-4 sm:p-5 cursor-pointer hover:bg-campus-subtle/40 transition-colors"
+                className="cursor-pointer p-4 transition-colors hover:bg-m-raised/40 sm:p-5"
                 onClick={() => toggleExpand(req.id)}
               >
-                <div className="flex justify-between items-start gap-3">
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <h3 className="font-serif text-base font-semibold text-slate-900">{req.title}</h3>
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <h3 className="font-display text-base font-medium text-m-ink">{req.title}</h3>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border uppercase ${getStatusColor(
-                          req.status
-                        )}`}
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                          STATUS_STYLE[req.status] || STATUS_STYLE.open
+                        }`}
                       >
                         {req.status.replace('_', ' ')}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 tabular-nums">
+                    <p className="font-data text-xs text-m-muted">
                       {req.category} · Budget ${req.budget_min}–${req.budget_max} · Due{' '}
                       {new Date(req.deadline).toLocaleDateString()}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-3 flex-shrink-0">
-                    <span className="text-xs font-semibold text-slate-700 tabular-nums">
+                  <div className="flex shrink-0 items-center gap-3">
+                    <span className="font-data text-xs font-semibold text-m-ink">
                       {req.applications?.length || 0} bids
                     </span>
                     {expandedReq === req.id ? (
-                      <ChevronUp className="w-4 h-4 text-slate-500" />
+                      <ChevronUp className="h-4 w-4 text-m-muted" aria-hidden />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-slate-500" />
+                      <ChevronDown className="h-4 w-4 text-m-muted" aria-hidden />
                     )}
                   </div>
                 </div>
@@ -144,71 +132,65 @@ const MyRequestsPage = () => {
                       e.stopPropagation();
                       handleMarkComplete(req.id);
                     }}
-                    className="mt-3 text-xs font-semibold text-forest-900 hover:text-forest-950 inline-flex items-center gap-1"
+                    className="m-focus mt-3 inline-flex items-center gap-1 text-xs font-semibold text-m-teal hover:underline"
                   >
-                    <CheckCircle className="w-3.5 h-3.5" />
+                    <CheckCircle className="h-3.5 w-3.5" aria-hidden />
                     <span>Mark as Completed</span>
                   </button>
                 )}
               </div>
 
               {expandedReq === req.id && (
-                <div className="border-t border-campus-border bg-campus-subtle/60 p-4 sm:p-5">
-                  <h4 className="font-semibold text-xs text-slate-700 uppercase tracking-wider mb-3 tabular-nums">
+                <div className="border-t border-m-line bg-m-raised/40 p-4 sm:p-5">
+                  <h4 className="m-label mb-3 font-data">
                     Mentor Proposals ({req.applications?.length || 0})
                   </h4>
                   {(req.applications || []).length === 0 ? (
-                    <p className="text-xs text-slate-500">No mentor proposals submitted yet.</p>
+                    <p className="text-xs text-m-muted">No mentor proposals submitted yet.</p>
                   ) : (
                     <div className="space-y-3">
                       {req.applications.map((app) => (
                         <div
                           key={app.id}
-                          className="bg-white p-4 rounded-xl border border-campus-border flex flex-col sm:flex-row justify-between gap-4"
+                          className="flex flex-col justify-between gap-4 rounded-xl border border-m-line bg-m-panel p-4 sm:flex-row"
                         >
                           <div className="flex-1 space-y-2">
                             <div className="flex items-center gap-2.5">
-                              <img
-                                src={getAvatarUrl(app.mentor)}
-                                alt={app.mentor.name}
-                                className="w-9 h-9 rounded-full border border-campus-border object-cover bg-campus-subtle"
-                              />
+                              <Avatar src={app.mentor.avatar_url} name={app.mentor.name} size={36} />
                               <div>
                                 <Link
                                   to={`/mentors/${app.mentor.id}`}
-                                  className="text-xs font-semibold text-slate-900 hover:text-forest-900 hover:underline"
+                                  className="m-focus text-xs font-semibold text-m-ink hover:text-m-teal hover:underline"
                                 >
                                   {app.mentor.name}
                                 </Link>
-                                <p className="text-[11px] text-slate-500">{app.mentor.headline}</p>
+                                <p className="text-[11px] text-m-muted">{app.mentor.headline}</p>
                               </div>
                             </div>
-                            <div className="text-xs text-slate-700 bg-campus-canvas p-3 rounded-lg border border-campus-border">
-                              "{app.message}"
+                            <div className="rounded-lg border border-m-line bg-m-raised/60 p-3 text-xs leading-relaxed text-m-body">
+                              “{app.message}”
                             </div>
                           </div>
 
-                          <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2">
-                            <div className="text-base font-bold text-forest-900 tabular-nums">
-                              ${app.proposed_price}
-                            </div>
+                          <div className="flex items-center justify-between gap-2 sm:flex-col sm:items-end">
+                            <div className="font-data text-base font-bold text-m-teal">${app.proposed_price}</div>
                             {app.status === 'pending' && req.status === 'open' ? (
-                              <button
+                              <Button
                                 type="button"
+                                size="sm"
                                 onClick={() => handleAcceptApp(req.id, app.id)}
-                                className="px-3.5 py-2 bg-forest-900 hover:bg-forest-950 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1 transition-colors"
                               >
-                                <Check className="w-3.5 h-3.5" />
+                                <Check className="h-3.5 w-3.5" aria-hidden />
                                 <span>Accept Proposal</span>
-                              </button>
+                              </Button>
                             ) : (
                               <span
-                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border uppercase ${
+                                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
                                   app.status === 'accepted'
-                                    ? 'bg-forest-50 text-forest-900 border-forest-200'
+                                    ? 'border-m-teal/50 bg-m-teal/10 text-m-teal'
                                     : app.status === 'rejected'
-                                    ? 'bg-red-50 text-red-800 border-red-200'
-                                    : 'bg-slate-100 text-slate-700 border-slate-200'
+                                    ? 'border-m-coral/50 bg-m-coral/10 text-m-coral'
+                                    : 'border-m-line bg-m-raised text-m-muted'
                                 }`}
                               >
                                 {app.status}
@@ -221,12 +203,10 @@ const MyRequestsPage = () => {
                   )}
                 </div>
               )}
-            </div>
+            </Panel>
           ))}
         </div>
       )}
     </div>
   );
-};
-
-export default MyRequestsPage;
+}

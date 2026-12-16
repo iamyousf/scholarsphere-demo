@@ -3,8 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { MessageSquare, Send, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { getAvatarUrl } from '../utils/avatar';
-import { PageHeader, DemoBadge, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
+import { PageHeader, Panel, DemoBadge, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
+import { Avatar, Button } from '../components/meridian';
 import api from '../services/api';
 
 export default function MessagesPage() {
@@ -77,36 +77,33 @@ export default function MessagesPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader
         icon={MessageSquare}
-        title="Direct Messages"
-        subtitle="Private messaging between accepted student and alumni mentor connections"
+        eyebrow="Connected inbox"
+        title="Direct messages"
+        subtitle="Private messaging between accepted student and alumni mentor connections."
         action={
-          <button
-            type="button"
-            onClick={loadThreads}
-            className="p-2 rounded-lg border border-campus-border text-slate-600 hover:bg-campus-subtle"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-          </button>
+          <Button type="button" variant="secondary" size="sm" onClick={loadThreads} aria-label="Refresh threads">
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden />
+          </Button>
         }
       />
 
       {loading ? (
-        <LoadingState message="Loading connected threads..." />
+        <LoadingState message="Loading connected threads…" />
       ) : error ? (
         <ErrorState message={error} onRetry={loadThreads} />
       ) : threads.length === 0 ? (
         <EmptyState
           icon={MessageSquare}
-          title="No Accepted Connections Yet"
+          title="No accepted connections yet"
           description="Send a connection request to a mentor (or accept one as a mentor) to unlock direct messaging."
         />
       ) : (
-        <div className="bg-white rounded-xl border border-campus-border shadow-xs overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[460px]">
+        <Panel className="grid min-h-[460px] grid-cols-1 overflow-hidden p-0 md:grid-cols-12">
           {/* Threads List */}
-          <div className="md:col-span-4 border-b md:border-b-0 md:border-r border-campus-border divide-y divide-campus-border">
+          <div className="divide-y divide-m-line border-b border-m-line md:col-span-4 md:border-b-0 md:border-r">
             {threads.map((t) => {
               const active = selectedPartner?.id === t.partner.id;
               return (
@@ -114,21 +111,17 @@ export default function MessagesPage() {
                   key={t.partner.id}
                   type="button"
                   onClick={() => setSelectedPartner(t.partner)}
-                  className={`w-full text-left p-3.5 flex items-center gap-3 transition-colors ${
-                    active ? 'bg-forest-50' : 'hover:bg-campus-subtle'
+                  className={`m-focus flex w-full items-center gap-3 p-3.5 text-left transition-colors ${
+                    active ? 'bg-m-teal/10' : 'hover:bg-m-raised/60'
                   }`}
                 >
-                  <img
-                    src={getAvatarUrl(t.partner)}
-                    alt={t.partner.name}
-                    className="w-10 h-10 rounded-full border border-campus-border object-cover flex-shrink-0"
-                  />
+                  <Avatar src={t.partner.avatar_url} name={t.partner.name} size={40} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-semibold text-xs text-slate-900 truncate">{t.partner.name}</span>
+                      <span className="truncate text-xs font-semibold text-m-ink">{t.partner.name}</span>
                       {t.partner.is_demo && <DemoBadge />}
                     </div>
-                    <p className="text-[11px] text-slate-500 truncate">
+                    <p className="truncate text-[11px] text-m-muted">
                       {t.last_message?.content || t.partner.headline}
                     </p>
                   </div>
@@ -138,24 +131,20 @@ export default function MessagesPage() {
           </div>
 
           {/* Conversation Pane */}
-          <div className="md:col-span-8 flex flex-col justify-between bg-campus-canvas/40">
+          <div className="flex flex-col justify-between bg-m-raised/30 md:col-span-8">
             {selectedPartner && (
               <>
-                <div className="p-3.5 bg-white border-b border-campus-border flex items-center gap-3">
-                  <img
-                    src={getAvatarUrl(selectedPartner)}
-                    alt={selectedPartner.name}
-                    className="w-8 h-8 rounded-full border border-campus-border object-cover"
-                  />
+                <div className="flex items-center gap-3 border-b border-m-line bg-m-panel p-3.5">
+                  <Avatar src={selectedPartner.avatar_url} name={selectedPartner.name} size={34} />
                   <div>
-                    <p className="font-serif font-semibold text-sm text-slate-900">{selectedPartner.name}</p>
-                    <p className="text-[11px] text-slate-500 line-clamp-1">{selectedPartner.headline}</p>
+                    <p className="font-display text-sm font-medium text-m-ink">{selectedPartner.name}</p>
+                    <p className="line-clamp-1 text-[11px] text-m-muted">{selectedPartner.headline}</p>
                   </div>
                 </div>
 
-                <div className="flex-1 p-4 space-y-2.5 overflow-y-auto max-h-80">
+                <div className="max-h-80 flex-1 space-y-2.5 overflow-y-auto p-4">
                   {messages.length === 0 ? (
-                    <p className="text-xs text-slate-500 text-center py-8">
+                    <p className="py-8 text-center text-xs text-m-muted">
                       No messages yet. Start the conversation below.
                     </p>
                   ) : (
@@ -164,16 +153,16 @@ export default function MessagesPage() {
                       return (
                         <div key={m.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
                           <div
-                            className={`max-w-[80%] px-3.5 py-2 rounded-xl text-xs leading-relaxed ${
+                            className={`max-w-[80%] rounded-xl px-3.5 py-2 text-xs leading-relaxed ${
                               isMine
-                                ? 'bg-forest-900 text-white'
-                                : 'bg-white border border-campus-border text-slate-800'
+                                ? 'bg-m-teal text-m-on-accent'
+                                : 'border border-m-line bg-m-panel text-m-ink'
                             }`}
                           >
                             <p>{m.content}</p>
                             <span
-                              className={`text-[10px] block mt-1 ${
-                                isMine ? 'text-emerald-200' : 'text-slate-400'
+                              className={`mt-1 block font-data text-[10px] ${
+                                isMine ? 'opacity-80' : 'text-m-muted'
                               }`}
                             >
                               {new Date(m.created_at).toLocaleTimeString([], {
@@ -190,28 +179,24 @@ export default function MessagesPage() {
 
                 <form
                   onSubmit={handleSend}
-                  className="p-3 bg-white border-t border-campus-border flex items-center gap-2"
+                  className="flex items-center gap-2 border-t border-m-line bg-m-panel p-3"
                 >
                   <input
                     type="text"
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     placeholder={`Message ${selectedPartner.name}...`}
-                    className="flex-1 px-3 py-2 text-xs rounded-lg border border-campus-border bg-campus-subtle focus:bg-white focus:border-forest-800 outline-none"
+                    className="m-input h-9 flex-1 text-xs"
                   />
-                  <button
-                    type="submit"
-                    disabled={sending}
-                    className="px-4 py-2 bg-forest-900 hover:bg-forest-950 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
-                  >
-                    <Send className="w-3.5 h-3.5" />
+                  <Button type="submit" size="sm" disabled={sending}>
+                    <Send className="h-3.5 w-3.5" aria-hidden />
                     <span>Send</span>
-                  </button>
+                  </Button>
                 </form>
               </>
             )}
           </div>
-        </div>
+        </Panel>
       )}
     </div>
   );

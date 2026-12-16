@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Briefcase, Calendar, DollarSign, AlertCircle } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
-import { PageHeader } from '../components/ui/Primitives';
+import { PageHeader, Panel } from '../components/ui/Primitives';
+import { Button } from '../components/meridian';
 import api from '../services/api';
 
 const CATEGORIES = [
@@ -16,7 +17,7 @@ const CATEGORIES = [
   'Other',
 ];
 
-const PostRequestPage = () => {
+export default function PostRequestPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const [loading, setLoading] = useState(false);
@@ -65,32 +66,36 @@ const PostRequestPage = () => {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader
         icon={Briefcase}
-        title="Post a Custom Service Request"
-        subtitle="Describe what help you need and verified alumni mentors will submit proposals"
+        eyebrow="Reverse marketplace"
+        title="Post a custom service request"
+        subtitle="Describe what help you need and alumni mentors will submit tailored proposals."
       />
 
-      <div className="bg-white rounded-xl border border-campus-border shadow-xs overflow-hidden">
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4">
+      <Panel>
+        <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="p-3 bg-red-50 text-red-800 text-xs rounded-lg border border-red-200 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-m-coral/40 bg-m-coral/10 p-3 text-xs text-m-coral"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               <span>{error}</span>
             </div>
           )}
 
           <div>
-            <label htmlFor="title" className="block text-xs font-semibold text-slate-700 mb-1">
-              Request Title <span className="text-red-600">*</span>
+            <label htmlFor="title" className="mb-1 block text-xs font-semibold text-m-body">
+              Request Title <span className="text-m-coral">*</span>
             </label>
             <input
               type="text"
               id="title"
               name="title"
               required
-              className="w-full px-3 py-2 border border-campus-border rounded-lg text-xs focus:ring-1 focus:ring-forest-800 focus:border-forest-800 outline-none"
+              className="m-input h-10 text-xs"
               placeholder="e.g., Detailed SOP Review for DAAD STEM Application"
               value={formData.title}
               onChange={handleChange}
@@ -98,14 +103,14 @@ const PostRequestPage = () => {
           </div>
 
           <div>
-            <label htmlFor="category" className="block text-xs font-semibold text-slate-700 mb-1">
-              Service Category <span className="text-red-600">*</span>
+            <label htmlFor="category" className="mb-1 block text-xs font-semibold text-m-body">
+              Service Category <span className="text-m-coral">*</span>
             </label>
             <select
               id="category"
               name="category"
               required
-              className="w-full px-3 py-2 border border-campus-border rounded-lg text-xs focus:ring-1 focus:ring-forest-800 focus:border-forest-800 outline-none bg-white"
+              className="m-input h-10 text-xs"
               value={formData.category}
               onChange={handleChange}
             >
@@ -118,49 +123,49 @@ const PostRequestPage = () => {
           </div>
 
           <div>
-            <label htmlFor="description" className="block text-xs font-semibold text-slate-700 mb-1">
-              Requirements & Background <span className="text-red-600">*</span>
+            <label htmlFor="description" className="mb-1 block text-xs font-semibold text-m-body">
+              Requirements &amp; Background <span className="text-m-coral">*</span>
             </label>
             <textarea
               id="description"
               name="description"
               required
               rows={5}
-              className="w-full px-3 py-2 border border-campus-border rounded-lg text-xs focus:ring-1 focus:ring-forest-800 focus:border-forest-800 outline-none resize-y"
+              className="m-input text-xs resize-y"
               placeholder="Outline your target universities, current draft status, and specific guidance needed..."
               value={formData.description}
               onChange={handleChange}
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Budget Range (USD) <span className="text-red-600">*</span>
+              <label className="mb-1 block text-xs font-semibold text-m-body">
+                Budget Range (USD) <span className="text-m-coral">*</span>
               </label>
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
-                  <DollarSign className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <DollarSign className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-m-muted" aria-hidden />
                   <input
                     type="number"
                     name="budget_min"
                     required
                     min="0"
-                    className="pl-8 pr-3 w-full py-2 border border-campus-border rounded-lg text-xs focus:ring-1 focus:ring-forest-800 focus:border-forest-800 outline-none tabular-nums"
+                    className="m-input h-10 pl-8 font-data text-xs"
                     placeholder="Min"
                     value={formData.budget_min}
                     onChange={handleChange}
                   />
                 </div>
-                <span className="text-xs text-slate-500">to</span>
+                <span className="text-xs text-m-muted">to</span>
                 <div className="relative flex-1">
-                  <DollarSign className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <DollarSign className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-m-muted" aria-hidden />
                   <input
                     type="number"
                     name="budget_max"
                     required
                     min="0"
-                    className="pl-8 pr-3 w-full py-2 border border-campus-border rounded-lg text-xs focus:ring-1 focus:ring-forest-800 focus:border-forest-800 outline-none tabular-nums"
+                    className="m-input h-10 pl-8 font-data text-xs"
                     placeholder="Max"
                     value={formData.budget_max}
                     onChange={handleChange}
@@ -170,17 +175,17 @@ const PostRequestPage = () => {
             </div>
 
             <div>
-              <label htmlFor="deadline" className="block text-xs font-semibold text-slate-700 mb-1">
-                Needed By <span className="text-red-600">*</span>
+              <label htmlFor="deadline" className="mb-1 block text-xs font-semibold text-m-body">
+                Needed By <span className="text-m-coral">*</span>
               </label>
               <div className="relative">
-                <Calendar className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Calendar className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-m-muted" aria-hidden />
                 <input
                   type="date"
                   id="deadline"
                   name="deadline"
                   required
-                  className="pl-9 pr-3 w-full py-2 border border-campus-border rounded-lg text-xs focus:ring-1 focus:ring-forest-800 focus:border-forest-800 outline-none"
+                  className="m-input h-10 pl-9 text-xs"
                   value={formData.deadline}
                   onChange={handleChange}
                 />
@@ -188,29 +193,16 @@ const PostRequestPage = () => {
             </div>
           </div>
 
-          <div className="pt-4 flex justify-end gap-2.5 border-t border-campus-border">
-            <button
-              type="button"
-              onClick={() => navigate('/my-requests')}
-              className="px-4 py-2 border border-campus-border rounded-lg text-xs font-semibold text-slate-700 hover:bg-campus-subtle transition-colors"
-            >
+          <div className="flex justify-end gap-2.5 border-t border-m-line pt-4">
+            <Button type="button" variant="secondary" size="sm" onClick={() => navigate('/my-requests')}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-5 py-2 rounded-lg text-xs font-semibold text-white bg-forest-900 hover:bg-forest-950 disabled:opacity-50 flex items-center gap-2 transition-colors"
-            >
-              {loading && (
-                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
-              )}
-              <span>Publish Request</span>
-            </button>
+            </Button>
+            <Button type="submit" size="sm" disabled={loading}>
+              {loading ? 'Publishing…' : 'Publish Request'}
+            </Button>
           </div>
         </form>
-      </div>
+      </Panel>
     </div>
   );
-};
-
-export default PostRequestPage;
+}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Bell, RefreshCw, CheckCheck } from 'lucide-react';
-import { PageHeader, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
+import { PageHeader, Panel, LoadingState, ErrorState, EmptyState } from '../components/ui/Primitives';
+import { Button } from '../components/meridian';
 import api from '../services/api';
 
 export default function NotificationsPage() {
@@ -45,67 +46,64 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader
         icon={Bell}
+        eyebrow="Activity feed"
         title="Notifications"
-        subtitle="Session confirmations, connection requests, and marketplace updates"
+        subtitle="Session confirmations, connection requests, queries, and marketplace updates."
         action={
           <>
-            <button
-              type="button"
-              onClick={markAllRead}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-forest-900 bg-forest-50 hover:bg-forest-100 border border-forest-200 rounded-lg transition-colors"
-            >
-              <CheckCheck className="w-3.5 h-3.5" />
+            <Button type="button" variant="outline" size="sm" onClick={markAllRead}>
+              <CheckCheck className="h-3.5 w-3.5" aria-hidden />
               <span>Mark all read</span>
-            </button>
-            <button
-              type="button"
-              onClick={fetchNotifications}
-              className="p-2 rounded-lg border border-campus-border text-slate-600 hover:text-forest-900 hover:bg-campus-subtle transition-colors"
-              title="Refresh notifications"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-            </button>
+            </Button>
+            <Button type="button" variant="secondary" size="sm" onClick={fetchNotifications} aria-label="Refresh notifications">
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden />
+            </Button>
           </>
         }
       />
 
       {loading ? (
-        <LoadingState message="Loading notifications..." />
+        <LoadingState message="Loading notifications…" />
       ) : error ? (
         <ErrorState message={error} onRetry={fetchNotifications} />
       ) : notifications.length === 0 ? (
         <EmptyState
           icon={Bell}
-          title="No Notifications Yet"
-          description="You will see updates here when mentors accept connections, confirm live sessions, or apply to requests."
+          title="No notifications yet"
+          description="Updates appear here when mentors accept connections, confirm live sessions, respond to queries, or apply to requests."
         />
       ) : (
-        <div className="bg-white rounded-xl border border-campus-border shadow-xs divide-y divide-campus-border overflow-hidden">
-          {notifications.map((notif) => (
-            <div
-              key={notif.id}
-              onClick={() => markSingleRead(notif.id)}
-              className={`p-4 flex items-start gap-3 cursor-pointer hover:bg-campus-subtle/60 transition-colors ${
-                !notif.is_read ? 'bg-forest-50/50' : ''
-              }`}
-            >
-              <div
-                className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${
-                  !notif.is_read ? 'bg-forest-800' : 'bg-transparent'
-                }`}
-              />
-              <div className="flex-1">
-                <p className="text-xs text-slate-800 leading-relaxed font-medium">{notif.message}</p>
-                <span className="text-[10px] text-slate-400 mt-1 block">
-                  {new Date(notif.created_at).toLocaleString()}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
+        <Panel className="overflow-hidden p-0">
+          <ul className="divide-y divide-m-line">
+            {notifications.map((notif) => (
+              <li key={notif.id}>
+                <button
+                  type="button"
+                  onClick={() => markSingleRead(notif.id)}
+                  className={`m-focus flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-m-raised/60 ${
+                    !notif.is_read ? 'bg-m-teal/[0.06]' : ''
+                  }`}
+                >
+                  <span
+                    aria-hidden
+                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                      !notif.is_read ? 'bg-m-teal' : 'bg-transparent'
+                    }`}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm leading-relaxed text-m-ink">{notif.message}</p>
+                    <span className="mt-1 block font-data text-[11px] text-m-muted">
+                      {new Date(notif.created_at).toLocaleString()}
+                    </span>
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
     </div>
   );
