@@ -7,58 +7,130 @@
 
 ## Overview
 
-**ScholarSphere** bridges ambitious international applicants with alumni mentors holding international scholarships (DAAD, Chevening, Fulbright, Erasmus Mundus, Harvard, Stanford, TU Munich, and more).
+**ScholarSphere** bridges international applicants with alumni mentors who hold international scholarships (DAAD, Chevening, Fulbright, Erasmus Mundus, Harvard, Stanford, TU Munich, and more).
 
 ### Key Features
-- **Meridian Design System** (`DESIGN.md`): Editorial dark night-atlas with accessible light reading mode, Fraunces display typography, Manrope UI text, JetBrains Mono tabular data (`m-*` tokens), high-contrast focus rings (`m-focus`), zero heavy shadows, zero emojis, and full `prefers-reduced-motion` support.
-- **Explainable Recommendations, Radar & Tracker**: Evaluates and scores scholarships (`Field +30`, `Country +25`, `GPA +20`, `Degree +15`, `Funding +10`), with an interactive Application Tracker (`/saved`), per-scholarship document checklists, side-by-side comparison modal (up to 3), and deadline calendar.
-- **Real Scholarships & Admin-Approved Update Agent**: 42 scholarships with official portal links (`official_url`), `intake` (`Spring` / `Fall` / `Rolling`), campus photography + credits, and **Open / Closing Soon / Upcoming** filters. An admin-only Scholarship Update Agent checks `official_url` respectfully (`robots.txt` + `>= 1s` host rate limit), updates `last_checked`, and proposes before/after diffs that apply only when an Admin clicks **Approve**.
-- **Grounded RAG Advisor (`/assistant`)**: Filters eligible scholarships and mentors in PostgreSQL SQL first, then ranks **both scholarships and mentors** via real `pgvector` `<=>` cosine similarity (`rag_embeddings` table). Uses Google Gemini when `GEMINI_API_KEY` is configured in `backend/.env`, or deterministic 768-dim `pgvector` + SQL grounded fallback when unset. Never invents scholarships or promises admission.
-- **Connection-Gated Mentorship, Live Calls & Direct Messaging**: Students connect before scheduling live calls (first call `$0.00` enforced on backend) or booking services, share debrief notes/recordings, and message accepted connections (`/messages`).
-- **Completed-Session Reviews & "Feedback Verified"**: Students can submit one review per completed `LiveSession` (`403` before completion). **Feedback Verified** requires **5+ non-demo reviews**, **4.3+ average rating**, and **0 upheld complaints** — clearly noted as reflecting completed session reviews rather than proof of university enrollment.
-- **Raise a Query & Admin Moderation**: Reachable from every booking (`/bookings`), live session (`/live-sessions`), and Mentor Portal card (`/mentor-dashboard`), with evidence upload, status timeline, mentor replies, admin decisions, simulated refunds, and notifications to every involved party.
-- **Clear Demo Labeling**: Seeded profiles, posts, sample reviews, checkout modals, and call previews carry explicit **Demo** indicators.
+- **Meridian Design System** ([`DESIGN.md`](./DESIGN.md)): Editorial dark night-atlas with accessible light reading mode, `Fraunces` display typography, `Manrope` UI text, `JetBrains Mono` tabular data, visible focus rings, zero heavy shadows, zero emojis, and full `prefers-reduced-motion` support.
+- **Explainable Recommendations, Radar & Tracker**: Evaluates scholarships from `0` to `100` (`Field +30`, `Country +25`, `GPA +20`, `Degree +15`, `Funding +10`), paired with an interactive Application Tracker (`/saved`), per-scholarship document checklists, side-by-side comparison modal (up to 3), and deadline calendar.
+- **Official Scholarship Catalog & Admin-Approved Update Agent**: 42 scholarships with official portal links (`official_url`), `intake` (`Spring` / `Fall` / `Rolling`), campus imagery, and **Open / Closing Soon / Upcoming** filters. An admin-only agent respects `robots.txt` and per-host rate limits, checks `official_url`, updates `last_checked`, and proposes before/after diffs that apply only when an Admin clicks **Approve**.
+- **Grounded RAG Advisor (`/assistant`)**: Applies PostgreSQL SQL eligibility filtering first, then ranks **both scholarships and alumni mentors** via real `pgvector` `<=>` cosine similarity (`rag_embeddings` table). Uses Google Gemini when `GEMINI_API_KEY` is configured in `backend/.env`, or deterministic 768-dim `pgvector` + SQL grounded fallback when omitted. Never invents scholarships or promises admission.
+- **Connection-Gated Mentorship, Live Calls & Direct Messaging**: Students connect before booking live calls (first call `$0.00` enforced on backend) or async services, view debrief notes/recordings, and message accepted connections (`/messages`).
+- **Completed-Session Reviews & "Feedback Verified"**: One review per completed `LiveSession` (`403` before completion). **Feedback Verified** requires **5+ non-demo reviews**, **4.3+ average rating**, and **0 upheld complaints** — clearly noted as reflecting session feedback rather than proof of university enrollment.
+- **Raise a Query & Admin Moderation**: Reachable from every booking, live session, and Mentor Portal item with evidence attachments, status timeline, mentor replies, admin decisions, simulated refunds, and notifications to every party.
+- **Clear Demo Labeling**: Seeded profiles, posts, sample reviews, checkout modals, and call previews carry explicit **Demo** tags.
 
 ---
 
-## Tech Stack
+## Requirements
 
-- **Frontend:** React 18, Vite 5, Tailwind CSS 3, React Router v6, Framer Motion, Axios, Lucide React
-- **Backend:** Node.js, Express REST API, CORS, JSON Web Tokens (`jsonwebtoken`), `bcryptjs`
-- **Database & Vector Search:** PostgreSQL (Neon) + `pgvector` extension (`<=>`) + Prisma ORM (`v5.22.0`)
+- **Node.js** `v18+` (tested on Node `v24`) and **npm**
+- **Git**
+- A PostgreSQL database (hosted free on [Neon](https://neon.tech) with `pgvector` support, or shared team `.env`)
 
 ---
 
-## Quick Start Guide
+## Quick Start Setup
 
-### Prerequisites
-- Node.js `v18+` and `npm`
-- Configure `backend/.env` using [`backend/.env.example`](./backend/.env.example) (`DATABASE_URL` and `JWT_SECRET` are required; backend refuses to start if `JWT_SECRET` is missing). Optional: add `GEMINI_API_KEY="..."` in `backend/.env` for live Gemini RAG responses.
+### 1. Clone & Install Dependencies
 
-### 1. Backend Setup & Run
 ```bash
+git clone https://github.com/iamyousf/scholarsphere-demo.git
+cd scholarsphere-demo
+
+# Install backend dependencies
 cd backend
 npm install
+
+# Install frontend dependencies
+cd ../frontend
+npm install
+cd ..
+```
+
+### 2. Create Environment Files
+
+Copy both example templates to create your local `.env` files (never commit `.env` files):
+
+```bash
+# macOS / Linux / Git Bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+```powershell
+# Windows PowerShell
+Copy-Item backend\.env.example backend\.env
+Copy-Item frontend\.env.example frontend\.env
+```
+
+Required variables in `backend/.env`:
+- `DATABASE_URL` — PostgreSQL connection string (see **Database** options below)
+- `JWT_SECRET` — strong random secret string (**the backend refuses to start without it**)
+- `PORT` — defaults to `5000`
+- `FRONTEND_URL` — defaults to `http://localhost:3000`
+- `GEMINI_API_KEY` *(optional)* — enables live Gemini LLM responses and `text-embedding-004` vectors; without it, `/api/chat` runs using local 768-dim `pgvector` `<=>` cosine similarity + SQL grounded responses
+
+In `frontend/.env`:
+- `VITE_API_URL` *(optional)* — defaults to `http://localhost:5000`
+
+---
+
+## Database
+
+Choose **either** Option A (fastest) **or** Option B:
+
+### Option A — Use the Shared Database
+Ask the project owner to send you the real `backend/.env` privately (containing the shared Neon `DATABASE_URL` and `JWT_SECRET`), save it at `backend/.env`, and run:
+
+```bash
+cd backend
+npx prisma generate
+```
+
+Skip `seed.js` completely — the shared database already has all scholarships, mentors, students, and enriched profiles populated.
+
+### Option B — Use Your Own Free Neon Database
+1. Create a free PostgreSQL project at [neon.tech](https://neon.tech) and paste its connection string into `backend/.env` as `DATABASE_URL="..."`, plus set a strong `JWT_SECRET="..."`.
+2. Enable `pgvector` in Neon (run `CREATE EXTENSION IF NOT EXISTS vector;` in Neon SQL Editor, or let `/api/chat` initialize it automatically on your first advisor query — Neon supports `pgvector` natively).
+3. Run these commands **in this exact order** inside `backend/`:
+
+```bash
+cd backend
 npx prisma generate
 npx prisma db push
-npm run dev
+npm run seed
+node scripts/enrich_phase3_data.js
+node scripts/enrich_all_phases.js
 ```
-> Backend runs on **`http://localhost:5000`**.  
-> *(Only run `npm run seed` on an empty database; never run on an already-populated database.)*
 
-### 2. Frontend Setup & Run
+> **WARNING:** `npm run seed` (`prisma/seed.js`) **wipes and resets database tables**. Only run it once on an empty new database — **never** run `seed.js` on a database that contains real data.
+
+---
+
+## Start Both Servers
+
+Open two terminals in the repo root:
+
 ```bash
-cd frontend
-npm install
+# Terminal 1 — Backend API (http://localhost:5000)
+cd backend
 npm run dev
 ```
-> Frontend runs on **`http://localhost:3000`**.
+
+```bash
+# Terminal 2 — Frontend Vite App (http://localhost:3000)
+cd frontend
+npm run dev
+```
+
+- **Frontend URL:** `http://localhost:3000`
+- **Backend Health Check:** `http://localhost:5000/api/health`
 
 ---
 
 ## Demo Login Credentials
 
-On **`/login`**, use the **1-Click Demo Sign In** buttons or enter credentials manually (password for all demo accounts: **`Demo1234`**):
+Open **`http://localhost:3000/login`** and click any **1-Click Demo Sign In** card, or sign in manually with password **`Demo1234`**:
 
 | Role | Name | Email | Notes |
 | :--- | :--- | :--- | :--- |
@@ -71,8 +143,9 @@ On **`/login`**, use the **1-Click Demo Sign In** buttons or enter credentials m
 
 ---
 
-## Project Documentation
-- [`PLAN.md`](./PLAN.md) — Project roadmap and phase breakdown
-- [`DESIGN.md`](./DESIGN.md) — Meridian color tokens, typography, and motion specification
-- [`PROGRESS.md`](./PROGRESS.md) — Phase-by-phase engineering and verification log
-- [`TEST_REPORT.md`](./TEST_REPORT.md) — Playwright E2E audit and bug tracking report
+## Documentation
+- [`DESIGN.md`](./DESIGN.md) — Meridian color tokens, typography, and motion spec
+- [`docs/PLAN.md`](./docs/PLAN.md) — Phased project roadmap and guardrails
+- [`docs/PROGRESS.md`](./docs/PROGRESS.md) — Step-by-step engineering and verification log
+- [`docs/TEST_REPORT.md`](./docs/TEST_REPORT.md) — Playwright E2E audit report
+- [`docs/PROJECT_REPORT.md`](./docs/PROJECT_REPORT.md) — Architecture & feature inventory report

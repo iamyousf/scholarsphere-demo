@@ -5,12 +5,12 @@ node_modules/
 # Environment variables & secrets (keep .env.example)
 .env
 **/.env
-.env.local
-.env.*.local
+.env.*
+**/.env.*
 !.env.example
 !**/.env.example
 
-# Local SQLite databases & query engine artifacts
+# Local SQLite databases & database artifacts
 *.db
 *.db-journal
 *.sqlite
@@ -30,9 +30,10 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# OS & Editor files
+# OS & IDE files
 .DS_Store
 Thumbs.db
+Desktop.ini
 .vscode/
 .idea/
 *.suo
@@ -40,3 +41,23 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# Scratch, audit, test outputs & screenshots
+scratch/
+**/scratch/
+tmp/
+*.tmp
+test-results/
+playwright-report/
+blob-report/
+playwright/
+audit_output.json
+*audit*.json
+screenshots/
+**/screenshots/
+*.png
+*.webm
+
+# Legacy patch scripts & ad-hoc local test scripts (not needed for app/setup)
+backend/_legacy/
+backend/test_*.js

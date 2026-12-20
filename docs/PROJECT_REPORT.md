@@ -222,7 +222,7 @@ ScholarSphere/
 
 ### Authentication, Middleware & Error Handling
 - **`backend/src/middleware/auth.js`:**
-  - `authenticate`: Reads `Authorization: Bearer <token>`, verifies JWT (`process.env.JWT_SECRET` or hardcoded fallback `'scholarsphere_super_secret_jwt_key_2026'`), loads the `User` row with `student_profile` and `mentor_profile` into `req.user`, or returns `401`.
+  - `authenticate`: Reads `Authorization: Bearer <token>`, verifies JWT (`process.env.JWT_SECRET` or the pre-Step-2 hardcoded fallback string), loads the `User` row with `student_profile` and `mentor_profile` into `req.user`, or returns `401`.
   - `requireRole(role)`: Checks `req.user && req.user.role === role` (`student`, `mentor`, or `admin`), or returns `403`.
 - **`backend/src/db.js` & `utils/dbErrors.js`:** Appends `connect_timeout=20`, `pool_timeout=20`, and `pgbouncer=true` (when host contains `-pooler`) if missing from `DATABASE_URL`, and wraps every Prisma operation in up to 3 automatic retries for `P1001`/`P1002`/`P2024` / initialization errors. `POST /api/auth/login` returns `503 DB_UNAVAILABLE` on DB connectivity errors.
 - **`backend/src/server.js`:** Mounts 16 route groups + `/api/health`, uses `express.json({ limit: '5mb' })` (to support evidence uploads in Queries), and sets CORS origin from `process.env.FRONTEND_URL || '*'`.

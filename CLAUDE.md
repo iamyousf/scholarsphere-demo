@@ -8,10 +8,10 @@ Guidance for Claude Code when working in this repository.
 
 Key docs (keep current):
 - [README.md](README.md): overview, setup, demo credentials
-- [PLAN.md](PLAN.md): roadmap and guardrails
+- [docs/PLAN.md](docs/PLAN.md): roadmap and guardrails
 - [DESIGN.md](DESIGN.md): the **Meridian** design system
-- [PROGRESS.md](PROGRESS.md): step-by-step engineering and verification log
-- [TEST_REPORT.md](TEST_REPORT.md): E2E Playwright audit results
+- [docs/PROGRESS.md](docs/PROGRESS.md): step-by-step engineering and verification log
+- [docs/TEST_REPORT.md](docs/TEST_REPORT.md): E2E Playwright audit results
 
 ## Stack & layout
 

@@ -41,7 +41,7 @@
 | Student Blocked from `/admin` & `/mentor-dashboard` | **PASS** *(timing note)* | Initial fast probe read URL during `FullScreenLoader` hydration; `probe.mjs` confirmed `ProtectedRoute` redirects student to `/dashboard` for both routes |
 | New Student Signup Flow | **PASS** | Signed up fresh student -> landed on `/dashboard` |
 
-> **Gap noted for Step 2:** Login error handling in `apiErrors.js` / `LoginPage.jsx` and server startup in `server.js` / `middleware/auth.js` still have a hardcoded fallback `JWT_SECRET` (`'scholarsphere_super_secret_jwt_key_2026'`).
+> **Gap noted for Step 2:** Login error handling in `apiErrors.js` / `LoginPage.jsx` and server startup in `server.js` / `middleware/auth.js` previously had a hardcoded fallback `JWT_SECRET` string (removed in Step 2).
 
 ---
 

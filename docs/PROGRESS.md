@@ -1,7 +1,7 @@
 # ScholarSphere Redesign & Feature Expansion Progress
 
 **Active Branch:** `feature/ui-redesign`  
-**Plan Reference:** [`PLAN.md`](./PLAN.md) · **Design Reference:** [`DESIGN.md`](./DESIGN.md) · **Audit Baseline:** [`TEST_REPORT.md`](./TEST_REPORT.md)
+**Plan Reference:** [`PLAN.md`](./PLAN.md) · **Design Reference:** [`DESIGN.md`](../DESIGN.md) · **Audit Baseline:** [`TEST_REPORT.md`](./TEST_REPORT.md)
 
 ---
 
